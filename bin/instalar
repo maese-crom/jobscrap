@@ -106,7 +106,7 @@ preparar() {
   local f
   for f in config/perfil.env cv/cv.json cv/carta.json; do
     if [ -f "$f" ]; then ok "Tus datos: $f"
-    else aviso "Falta $f: se usará el de ejemplo (John Doe). Copia «${f%.*}.ejemplo.${f##*.}» a «$f» y pon los tuyos"; fi
+    else aviso "Falta $f: se usará el de ejemplo (John Doe). Copia «${f%.*}.ejemplo.${f##*.}» a «${f}» y pon los tuyos"; fi
   done
   if [ ! -d data/navegador ]; then
     aviso "Aún no hay sesiones de LinkedIn ni Alfreð en este PC: ejecuta «make login»"
@@ -123,5 +123,6 @@ if [ "$FALLOS" = 0 ]; then
   bash "$RAIZ/bin/comprobar" && ok "Todo listo. Empieza con: bin/js scrap" || mal "La prueba rápida falló"
 else
   mal "$FALLOS problema(s) arriba: corrígelos y vuelve a ejecutar make instalar"
-  exit 1
 fi
+# Código de salida distinto de 0 si algo falló, también la prueba rápida (lo usa el CI)
+[ "$FALLOS" = 0 ] || exit 1

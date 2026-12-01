@@ -11,6 +11,7 @@ salida/
 
 # Tus datos personales: se quedan en tu PC. En el repo van las versiones *.ejemplo.* (John Doe).
 config/perfil.env
+config/local.env
 cv/cv.json
 cv/carta.json
 

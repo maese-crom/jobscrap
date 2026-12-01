@@ -8,6 +8,9 @@ set -uo pipefail
 RAIZ=$(cd "$(dirname "$(perl -MCwd -e 'print Cwd::abs_path(shift)' "${BASH_SOURCE[0]}")")/.." && pwd)
 # shellcheck source=/dev/null
 source "$RAIZ/config/ajustes.env"
+# config/local.env (opcional, no va a git) sobrescribe ajustes.env solo en tu PC; por ejemplo, LINKEDIN=1
+# shellcheck source=/dev/null
+[ -f "$RAIZ/config/local.env" ] && source "$RAIZ/config/local.env"
 for f in comun db fuentes puntuar ats oferta cv aplicar; do
   # shellcheck source=/dev/null
   source "$RAIZ/lib/$f.sh"
@@ -24,7 +27,8 @@ jobscrap — búsqueda de empleo en Islandia sin IA
 BUSCAR
   js scrap [fuente...]        Descarga ofertas (por defecto todas) y enseña las nuevas.
                               Fuentes: alfred 50skills umsokn greenhouse ashby lever recruitee
-                                       workable teamtailor bamboohr workday linkedin
+                                       workable teamtailor bamboohr workday
+                                       linkedin (solo con LINKEDIN=1; viene apagado)
   js nuevas [--todas] [--min N] [--estado E] [--fuente F]
                               Lista ofertas (por defecto: nuevas con puntos ≥ UMBRAL).
   js ver ID                   Ficha completa de una oferta (ID, prefijo único o URL).
@@ -52,19 +56,28 @@ APLICAR
                               revises; con --submit envía solo si no queda nada pendiente.
                               --prueba rellena sin navegador visible, hace captura y nunca envía.
   js lote [--submit] [--max N]
-                              Aplica a todas las ofertas en estado «candidata».
+                              Aplica a todas las ofertas en estado «candidata». Sin --submit, para
+                              en cada una para que revises; con --submit pide confirmación antes.
   js linkedin-login           Abre el navegador del script para iniciar sesión en LinkedIn y Alfreð.
 EOF
 }
 
 # ---------------------------------------------------------------------------------------------
 cmd_scrap() {
-  local fuentes=("$@") ts tmp f n total=0
-  [ ${#fuentes[@]} -gt 0 ] || read -r -a fuentes <<< "$FUENTES_TODAS"
+  local fuentes=("$@") ts tmp f n total=0 todas
+  if [ ${#fuentes[@]} -eq 0 ]; then
+    todas=$FUENTES_TODAS
+    [ "${LINKEDIN:-0}" = 1 ] || todas=${todas/ linkedin/}
+    read -r -a fuentes <<< "$todas"
+  fi
   ts=$(date '+%Y-%m-%d %H:%M:%S')
   tmp=$(mktemp -d)
   for f in "${fuentes[@]}"; do
     declare -F "fuente_$f" >/dev/null || { error "Fuente desconocida: $f"; continue; }
+    if [ "$f" = linkedin ] && [ "${LINKEDIN:-0}" != 1 ]; then
+      error "LinkedIn está desactivado (sus condiciones prohíben automatizar). Se activa con LINKEDIN=1 en config/local.env"
+      continue
+    fi
     log "→ $f"
     if "fuente_$f" > "$tmp/$f.ndjson" 2> "$tmp/$f.err"; then :; else aviso "$f terminó con errores"; fi
     grep -v '^\s*$' "$tmp/$f.err" | sed 's/^/    /' | head -5 >&2 || true
@@ -72,7 +85,7 @@ cmd_scrap() {
     total=$((total + n))
     ok "$f: $n ofertas"
   done
-  cat "$tmp"/*.ndjson | limpiar_ndjson > "$tmp/todo.ndjson"
+  cat "$tmp"/*.ndjson 2>/dev/null | limpiar_ndjson > "$tmp/todo.ndjson"
   db_ingerir "$tmp/todo.ndjson" "$ts"
   rm -rf "$tmp"
 
@@ -191,7 +204,7 @@ case $cmd in
   ver)              cmd_ver "$@" ;;
   abrir)            id=$(db_resolver "${1:?Falta el ID}"); abrir_archivo "$(db_campo "$id" url)" ;;
   marcar)           cmd_marcar "$@" ;;
-  url)              id=$(importar_url "${1:?Falta la URL}"); ok "Añadida: $id"; cmd_ver "$id" | head -20 ;;
+  url)              id=$(importar_url "${1:?Falta la URL}") && [ -n "$id" ] || exit 1; ok "Añadida: $id"; cmd_ver "$id" | head -20 ;;
   estado)           cmd_estado ;;
   ats)              cmd_ats "$@" ;;
   cv)               cmd_cv "$@" ;;

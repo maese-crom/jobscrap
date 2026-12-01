@@ -30,7 +30,7 @@ node -e 'const fs=require("fs"); for (const l of fs.readFileSync("config/respues
 
 # prueba_cv NOMBRE → genera CV y carta de una oferta inventada con los datos activos (JS_EJEMPLO)
 prueba_cv() {
-  local tmp d f
+  local tmp d f carta=""
   tmp=$(mktemp -d)
   export JS_DB="$tmp/prueba.db" JS_SALIDA="$tmp/salida"
   bin/js estado >/dev/null 2>&1 || mal "no arranca bin/js"
@@ -44,7 +44,10 @@ prueba_cv() {
       [ -s "$f" ] || mal "$1: no se generó $(basename "$f")"
     done
     [ "$(pdfinfo "$d"/*-CV.pdf | awk '/^Pages:/{print $2}')" = 1 ] || mal "$1: el CV de prueba no ocupa 1 página"
-    [ "$(pdfinfo "$(ls "$d"/*-Cover-Letter.pdf | grep -v -- -CV-and-)" | awk '/^Pages:/{print $2}')" = 1 ] || mal "$1: la carta de prueba no ocupa 1 página"
+    for f in "$d"/*-Cover-Letter.pdf; do
+      case $f in *-CV-and-Cover-Letter.pdf) ;; *) carta=$f ;; esac
+    done
+    [ "$(pdfinfo "$carta" | awk '/^Pages:/{print $2}')" = 1 ] || mal "$1: la carta de prueba no ocupa 1 página"
     grep -q 'sistemas' "$d/meta.json" || mal "$1: la oferta de sistemas no eligió el CV de sistemas"
   else
     mal "$1: js cv falló:"; sed 's/^/      /' "$tmp/log"

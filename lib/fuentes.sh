@@ -3,6 +3,8 @@
 #   id fuente empresa titulo ubicacion url url_aplicar plataforma publicada plazo idioma descripcion
 # La descripción puede venir en HTML: limpiar_ndjson la pasa a texto después.
 
+# Lo usa bin/js (cmd_scrap) cuando no se dice qué fuentes leer.
+# shellcheck disable=SC2034
 FUENTES_TODAS="alfred 50skills umsokn greenhouse ashby lever recruitee workable teamtailor bamboohr workday linkedin"
 
 # empresas ATS → líneas «slug<TAB>nombre» de config/empresas.tsv

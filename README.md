@@ -1,193 +1,203 @@
 # jobscrap
 
-Busca ofertas de trabajo en Islandia, adapta el CV y la carta a cada una y rellena los formularios de candidatura. **Sin IA**: todo son reglas, plantillas y scripts (bash, `curl`, `jq`, `sqlite3`), con Node y Playwright solo para los formularios web.
+[![comprobar](https://github.com/maese-crom/jobscrap/actions/workflows/comprobar.yml/badge.svg)](https://github.com/maese-crom/jobscrap/actions/workflows/comprobar.yml)
+
+*[Versión en español](README.es.md)*
+
+Finds job openings in Iceland, tailors the CV and cover letter to each one and fills in the application forms. **No AI involved**: everything is rules, templates and scripts (bash, `curl`, `jq`, `sqlite3`), with Node and Playwright used only for web forms.
+
+I built it as a personal tool for my own job search in Iceland. The command names, messages and code comments are in Spanish.
 
 ```
- fuentes (APIs públicas, LinkedIn)          reglas (TSV)              tus datos (JSON)
+ sources (public APIs)                      rules (TSV)               your data (JSON)
             │                                    │                          │
             ▼                                    ▼                          ▼
-   js scrap ──► SQLite ──► puntuación ──► js nuevas ──► js cv ──► CV + carta en PDF (1 página)
-                                                          │
-                                                          ▼
-                                       js aplicar ──► formulario relleno ──► revisas y envías
+   js scrap ──► SQLite ──► scoring ──► js nuevas ──► js cv ──► tailored CV + cover letter (1-page PDFs)
+                                                       │
+                                                       ▼
+                                    js aplicar ──► form filled in ──► you review and submit
 ```
 
-- **Buscar.** Lee las APIs públicas de los portales islandeses (Alfreð, 50skills, umsokn.is) y de los ATS internacionales (Greenhouse, Ashby, Lever, Teamtailor, Recruitee, Workable, BambooHR y Workday), además de LinkedIn. Guarda todo en SQLite y vuelve a leerlo sin duplicar.
-- **Filtrar.** Puntúa cada oferta con reglas que puedes editar: palabras clave, nivel (junior o senior), años de experiencia que pide, si exige islandés, la ubicación y si el remoto contrata en Islandia. Cada oferta sale con avisos como «pide titulación» o «turnos o guardias».
-- **CV y carta.** Elige entre dos CV (sistemas o fullstack) según la oferta, ordena proyectos, experiencia y habilidades por relevancia y monta la carta con tus propios párrafos. Si la oferta pide algo que no tienes (años, titulación, una tecnología), la carta lo reconoce con una frase honesta que tú escribiste. Comprueba que cada PDF ocupa 1 página y, si no, recorta.
-- **Detectar el ATS.** Dice qué plataforma usa una oferta o una empresa, incluidos los ATS islandeses y las rutas típicas (`/storf`, `/laus-storf`, `/atvinna`, `/umsokn`, `/careers`, `/jobs`).
-- **Aplicar.** Abre el formulario, sube los PDF y responde cada pregunta según una tabla de reglas. Por defecto **se para para que revises y envíes tú**.
+- **Search.** Reads the public APIs of the Icelandic job portals (Alfreð, 50skills, umsokn.is) and of international applicant tracking systems (Greenhouse, Ashby, Lever, Teamtailor, Recruitee, Workable, BambooHR and Workday), plus LinkedIn if you turn it on. Everything goes into SQLite and is re-read without duplicates.
+- **Filter.** Scores each opening with editable rules: keywords, seniority (junior or senior), years of experience required, whether Icelandic is mandatory, location, and whether a remote job hires in Iceland. Each opening gets warnings such as "requires a degree" or "shifts or on-call".
+- **CV and cover letter.** Picks one of two CVs (systems or full-stack) to match the opening, orders projects, experience and skills by relevance, and assembles the cover letter from your own paragraphs. If the opening asks for something you don't have (years, a degree, a technology), the letter acknowledges it with an honest sentence that you wrote. It checks that each PDF fits on one page and trims it if not.
+- **Detect the ATS.** Tells you which platform an opening or a company uses, including the Icelandic ones and the usual paths (`/storf`, `/laus-storf`, `/atvinna`, `/umsokn`, `/careers`, `/jobs`).
+- **Apply.** Opens the form, uploads the PDFs and answers each question from a rules table. By default it **stops so that you review and submit it yourself**.
 
-> Es una herramienta personal: el CV, la carta y las respuestas son de quien la usa. El repositorio trae datos de ejemplo de un tal **John Doe**.
+> It's a personal tool: the CV, cover letter and answers belong to whoever uses it. The repository ships with sample data for a certain **John Doe**.
 
-## Instalación
+## Installation
 
 ```sh
 git clone https://github.com/maese-crom/jobscrap.git && cd jobscrap
-make instalar        # dependencias, Playwright y su Chromium, y una prueba sin red
-make login           # inicia sesión en LinkedIn y Alfreð en el navegador del script (una vez por PC)
-make enlace          # opcional: instala el comando «js» en ~/.local/bin
+make instalar        # dependencies, Playwright and its Chromium, and an offline test
+make login           # optional: sign in to Alfreð (and LinkedIn, if enabled) in the script's browser
+make enlace          # optional: installs the «js» command in ~/.local/bin
 ```
 
-`make instalar` usa Homebrew en macOS (`Brewfile`) y apt en Linux, y comprueba las versiones mínimas:
+`make instalar` uses Homebrew on macOS (`Brewfile`) and apt on Linux, and checks the minimum versions:
 
-| Herramienta | Mínimo | Para qué |
+| Tool | Minimum | Used for |
 |---|---|---|
-| bash | 3.2 (vale el de macOS) | todo |
-| curl | — | descargas |
-| jq | 1.7 | JSON, puntuación y plantillas del CV y la carta |
-| sqlite3 | 3.38 | base de datos (operador `->>`, `-json`) |
-| perl + HTML::Entities, JSON::PP | — | HTML → texto (vienen con macOS; en Linux, `libhtml-parser-perl`) |
-| poppler | — | `pdfunite` y `pdfinfo` |
-| Node | 20 | Playwright, con la versión fijada en `package-lock.json` |
-| Chrome, Brave o Chromium | — | HTML → PDF; si no hay ninguno, se usa el Chromium de Playwright |
+| bash | 3.2 (the macOS one works) | everything |
+| curl | — | downloads |
+| jq | 1.7 | JSON, scoring and the CV and cover letter templates |
+| sqlite3 | 3.38 | database (`->>` operator, `-json`) |
+| perl + HTML::Entities, JSON::PP | — | HTML → text (bundled with macOS; on Linux, `libhtml-parser-perl`) |
+| poppler | — | `pdfunite` and `pdfinfo` |
+| Node | 20 | Playwright, pinned in `package-lock.json` |
+| Chrome, Brave or Chromium | — | HTML → PDF; if none is found, Playwright's Chromium is used |
 
-`make comprobar` hace una prueba rápida sin red. Revisa la sintaxis de todos los scripts y que las regex de las reglas sean válidas. Después genera un CV y una carta de una oferta inventada, con los datos de ejemplo y con los tuyos si existen.
+`make comprobar` runs a quick offline test. It checks the syntax of every script and that the regexes in the rules are valid. Then it generates a CV and a cover letter for a made-up opening, with the sample data and with yours if present.
 
-## Tus datos
+On every push, GitHub Actions installs everything from scratch on Ubuntu (`make instalar`), runs `shellcheck` and runs that same test (`.github/workflows/comprobar.yml`).
 
-Tres archivos tienen tus datos personales y **no se suben a git** (están en `.gitignore`):
+## Your data
 
-| Archivo | Qué es | Plantilla |
+Three files hold your personal data and are **never committed** (they are in `.gitignore`):
+
+| File | What it is | Template |
 |---|---|---|
-| `config/perfil.env` | datos para los formularios: nombre, contacto, salario, fecha de inicio, kennitala… | `config/perfil.ejemplo.env` |
-| `cv/cv.json` | el contenido del CV, con versiones para los perfiles «sistemas» y «fullstack» | `cv/cv.ejemplo.json` |
-| `cv/carta.json` | el banco de párrafos de la carta | `cv/carta.ejemplo.json` |
+| `config/perfil.env` | data for the forms: name, contact details, salary, start date, kennitala… | `config/perfil.ejemplo.env` |
+| `cv/cv.json` | the CV content, with versions for the "systems" and "full-stack" profiles | `cv/cv.ejemplo.json` |
+| `cv/carta.json` | the bank of cover letter paragraphs | `cv/carta.ejemplo.json` |
 
 ```sh
 cp config/perfil.ejemplo.env config/perfil.env
 cp cv/cv.ejemplo.json cv/cv.json
 cp cv/carta.ejemplo.json cv/carta.json
-# …y edítalos con los tuyos
+# …and edit them with your own
 ```
 
-Si falta alguno, jobscrap usa la plantilla y te avisa. Así funciona nada más clonarlo, pero `js aplicar` **se niega a enviar** con los datos de John Doe (con `--prueba` sí deja probar). Para llevarte tus datos a otro PC, copia esos tres archivos; también puedes guardarlos en un repositorio o gist privado.
+If one is missing, jobscrap uses the template and warns you. That way it works straight after cloning, but `js aplicar` **refuses to submit** with John Doe's data (`--prueba` still lets you test). To move your data to another computer, copy those three files; you can also keep them in a private repository or gist.
 
-Tampoco se suben `data/`, con las ofertas, la caché y **las sesiones del navegador**, ni `salida/`, con los PDF generados. En un PC nuevo hay que repetir `make login`.
+`data/` (openings, cache and **browser sessions**) and `salida/` (the generated PDFs) are not committed either. On a new computer, run `make login` again.
 
-## Uso diario
+## Daily use
 
 ```sh
-js scrap                 # busca en todas las fuentes y enseña las nuevas que puntúan
-js scrap alfred 50skills # solo algunas fuentes
-js nuevas                # nuevas con puntos ≥ UMBRAL (--todas, --min N, --estado E, --fuente F)
-js ver ID                # ficha completa (ID, prefijo único o URL)
-js abrir ID              # abre el anuncio en el navegador
-js marcar ID candidata   # o descartada, vista, enviada, rechazada…
-js url https://…         # añade una oferta suelta de cualquier web y la puntúa
+js scrap                 # searches every source and shows the new openings that score
+js scrap alfred 50skills # only some sources
+js nuevas                # new openings scoring ≥ UMBRAL (--todas, --min N, --estado E, --fuente F)
+js ver ID                # full record (ID, unique prefix or URL)
+js abrir ID              # opens the posting in the browser
+js marcar ID candidata   # or descartada, vista, enviada, rechazada…
+js url https://…         # adds a single opening from any website and scores it
 
-js cv ID                 # CV + carta en salida/<empresa>-<puesto>/ (--perfil, --porque "frase", --abrir)
-js pdf salida/<carpeta>  # rehace los PDF tras editar cv.html o carta.html
+js cv ID                 # CV + cover letter in salida/<company>-<role>/ (--perfil, --porque "sentence", --abrir)
+js pdf salida/<folder>   # rebuilds the PDFs after editing cv.html or carta.html
 
-js aplicar ID            # rellena el formulario y espera a que revises y envíes tú
-js aplicar ID --submit   # envía solo si todo está respondido y no hay captcha
-js aplicar ID --prueba   # rellena sin ventana, hace una captura y NO envía nunca
-js lote [--submit]       # aplica a todas las «candidata» (--max N)
+js aplicar ID            # fills in the form and waits for you to review and submit
+js aplicar ID --submit   # submits only if everything is answered and there is no captcha
+js aplicar ID --prueba   # fills in headless, takes a screenshot and NEVER submits
+js lote [--submit]       # applies to every «candidata» (--max N); --submit asks for confirmation
 
-js ats URL               # ¿qué ATS usa esta oferta?
-js ats buscar empresa.is --guardar   # busca el ATS de una empresa y la añade a config/empresas.tsv
-js estado                # resumen por estado y últimos movimientos
-js ayuda                 # todos los comandos
+js ats URL               # which ATS does this opening use?
+js ats buscar empresa.is --guardar   # finds a company's ATS and adds it to config/empresas.tsv
+js estado                # summary by status and latest activity
+js ayuda                 # every command
 ```
 
-Las fuentes de `js scrap` son `alfred`, `50skills`, `umsokn`, `greenhouse`, `ashby`, `lever`, `recruitee`, `workable`, `teamtailor`, `bamboohr`, `workday` y `linkedin`.
+The sources for `js scrap` are `alfred`, `50skills`, `umsokn`, `greenhouse`, `ashby`, `lever`, `recruitee`, `workable`, `teamtailor`, `bamboohr` and `workday`, plus `linkedin` if you enable it (see [Known limits](#known-limits)).
 
-Cada documento generado se guarda en `salida/<empresa>-<puesto>/`. Son el CV, la carta y los dos juntos en PDF (`Nombre-Apellido-CV.pdf`, `…-Cover-Letter.pdf`, `…-CV-and-Cover-Letter.pdf`); los HTML editables; la carta y el CV en texto, que se pegan en los campos «why us?»; el anuncio en texto; y `meta.json`.
+Each set of generated documents goes to `salida/<company>-<role>/`: the CV, the cover letter and both together as PDFs (`Name-Surname-CV.pdf`, `…-Cover-Letter.pdf`, `…-CV-and-Cover-Letter.pdf`); the editable HTML; the cover letter and CV as plain text, to paste into "why us?" fields; the posting as text; and `meta.json`.
 
-## Cómo funciona
+## How it works
 
-### Fuentes
+### Sources
 
-| Fuente | Cómo se lee |
+| Source | How it is read |
 |---|---|
-| Alfreð | API `userapi.alfred.is`; los requisitos y los idiomas exigidos salen de la ficha (`__NEXT_DATA__`) |
-| 50skills | `static-jobs-api.50skills.app/public/<empresa>/jobs.json` |
-| umsokn.is | HTML del listado y el texto del anuncio del payload de Next.js |
-| Greenhouse, Ashby, Lever, Recruitee, Workable | sus APIs públicas de ofertas |
-| Teamtailor | `jobs.rss` del dominio de la empresa (también dominios propios, como `atvinna.<empresa>.is`) |
-| BambooHR | `/careers/list` y `/careers/<id>/detail` |
-| Workday | la API `cxs` del sitio de empleo |
-| LinkedIn | API pública de invitado y, si da 429, búsqueda con tu sesión desde el navegador del script |
+| Alfreð | the `userapi.alfred.is` API; requirements and mandatory languages come from the posting page (`__NEXT_DATA__`) |
+| 50skills | `static-jobs-api.50skills.app/public/<company>/jobs.json` |
+| umsokn.is | the listing HTML, and the posting text from the Next.js payload |
+| Greenhouse, Ashby, Lever, Recruitee, Workable | their public job board APIs |
+| Teamtailor | `jobs.rss` on the company's domain (custom domains too, such as `atvinna.<company>.is`) |
+| BambooHR | `/careers/list` and `/careers/<id>/detail` |
+| Workday | the careers site's `cxs` API |
+| LinkedIn (off by default) | the public guest API and, if it returns 429, a search with your session in the script's browser |
 
-Las empresas que se vigilan en cada ATS están en `config/empresas.tsv`. En los ATS internacionales solo se guardan las ofertas de Islandia o en remoto (`UBICACION_RE` en `config/ajustes.env`).
+The companies watched on each ATS are listed in `config/empresas.tsv`. For international ATSs, only openings in Iceland or remote ones are kept (`UBICACION_RE` in `config/ajustes.env`).
 
-### Puntuación
+### Scoring
 
-`config/palabras.tsv` asigna etiquetas (`sys`, `net`, `dc`, `sec`, `cloud`, `devops`, `db`, `backend`, `frontend`, `mobile`, `qa`, `support`, `ai`, `hw`) según palabras clave. El título pesa más que la descripción. `config/filtros.tsv` suma o resta puntos y deja avisos. Por ejemplo:
-- senior, dirección o «4+ años»: resta;
-- junior: suma;
-- Alfreð marca el islandés como imprescindible, o el anuncio está en islandés: resta;
-- remoto fuera de Europa: resta;
-- fuera de Reikiavik, kennitala, carné o turnos: solo deja aviso.
+`config/palabras.tsv` assigns tags (`sys`, `net`, `dc`, `sec`, `cloud`, `devops`, `db`, `backend`, `frontend`, `mobile`, `qa`, `support`, `ai`, `hw`) based on keywords. The title weighs more than the description. `config/filtros.tsv` adds or subtracts points and leaves warnings. For example:
+- senior, management or "4+ years": subtracts;
+- junior: adds;
+- Alfreð marks Icelandic as mandatory, or the posting is in Icelandic: subtracts;
+- remote outside Europe: subtracts;
+- outside Reykjavík, kennitala, driving licence or shifts: only leaves a warning.
 
-Si llevas un registro de candidaturas en Markdown, pon su ruta en `OFERTAS_MD` (`config/ajustes.env`). Las ofertas cuya URL aparezca ahí se marcan como «conocida».
+If you keep a log of your applications in Markdown, put its path in `OFERTAS_MD` (`config/ajustes.env`). Openings whose URL appears there are marked as «conocida» (already known).
 
-### CV y carta
+### CV and cover letter
 
-`jq` convierte `cv/cv.json` y `cv/carta.json` en HTML con los estilos de `cv/estilo-*.css`, y Chrome, Brave o Chromium en modo headless lo pasa a PDF:
-- **Perfil.** Según las etiquetas de la oferta se elige «sistemas» o «fullstack», o el que fuerces con `--perfil`.
-- **Orden.** Los proyectos, las viñetas y las habilidades se ordenan por las etiquetas que comparten con la oferta, más su `prioridad`.
-- **Carta.** Lleva una introducción (puesto, candidatura general o remoto) y los mejores párrafos de `puntos`, uno por grupo como mucho. Le sigue un ejemplo, si hay sitio. Después van los «huecos» que encajan con el anuncio (sin titulación, sin experiencia en centro de datos, más años de los que tienes) y una frase sobre las tecnologías que piden y no has usado. Termina con los idiomas: si el anuncio menciona el islandés, otra frase.
-- **1 página.** Si algo no cabe, se vuelve a generar con menos bloques hasta que entra.
+`jq` turns `cv/cv.json` and `cv/carta.json` into HTML with the styles in `cv/estilo-*.css`, and headless Chrome, Brave or Chromium prints it to PDF:
+- **Profile.** "systems" or "full-stack" is chosen from the opening's tags, or the one you force with `--perfil`.
+- **Order.** Projects, bullet points and skills are sorted by the tags they share with the opening, plus their `prioridad`.
+- **Cover letter.** It has an introduction (role, general application or remote) and the best paragraphs from `puntos`, at most one per group, followed by an example if there is room. Then come the "gaps" that match the posting (no degree, no data center experience, fewer years than required) and a sentence about the technologies they ask for that you haven't used. It ends with languages, plus another sentence if the posting mentions Icelandic.
+- **One page.** If something doesn't fit, it is regenerated with fewer blocks until it does.
 
-### Aplicar
+### Applying
 
-`node/aplicar.mjs` abre la oferta con Playwright en un perfil de navegador propio (`data/navegador`). Pulsa «Apply» y recorre el formulario, también dentro de iframes y en varios pasos. Responde cada campo con `config/respuestas.tsv`: regex de la pregunta → respuesta. Esa respuesta puede llevar `${VARIABLES}` de `perfil.env` o valores especiales: `@cv`, `@carta`, `@combinado`, `@fecha`, `@marcar`, `@saltar`, `@opcion:X` y `texto||número`.
+`node/aplicar.mjs` opens the opening with Playwright in its own browser profile (`data/navegador`). It clicks "Apply" and walks through the form, including iframes and multi-step forms. It answers each field from `config/respuestas.tsv`: question regex → answer. An answer can contain `${VARIABLES}` from `perfil.env` or special values: `@cv`, `@carta`, `@combinado`, `@fecha`, `@marcar`, `@saltar`, `@opcion:X` and `text||number`.
 
-Hay tres modos:
-- **Por defecto:** rellena, enseña lo que queda pendiente y espera a que tú envíes. Detecta la confirmación y marca la oferta como «enviada».
-- **`--submit`:** envía solo si no queda ninguna pregunta obligatoria sin responder ni hay captcha.
-- **`--prueba`:** rellena sin ventana, guarda una captura y **nunca** envía.
+There are three modes:
+- **Default:** fills in the form, shows what is still missing and waits for you to submit. It detects the confirmation page and marks the opening as «enviada» (sent).
+- **`--submit`:** submits only if no required question is left unanswered and there is no captcha.
+- **`--prueba`:** fills in headless, saves a screenshot and **never** submits.
 
-Salvaguardas:
-- Al abrir el formulario y al pasar de paso nunca se pulsa un botón cuyo texto parezca «enviar» (`ENVIO_PROHIBIDO` en `node/lib/plataformas.mjs`).
-- LinkedIn Easy Apply tiene un tope diario (`LINKEDIN_MAX_DIA`).
+Safeguards:
+- While opening the form and moving between steps, it never clicks a button whose text looks like "submit" (`ENVIO_PROHIBIDO` in `node/lib/plataformas.mjs`).
+- `js lote --submit` lists the openings and sends nothing until you type «si».
+- LinkedIn is off by default. If you enable it, Easy Apply has a daily cap (`LINKEDIN_MAX_DIA`).
 
-Probado con `--prueba` en Greenhouse, Lever, Ashby, 50skills, umsokn.is, Teamtailor y BambooHR. En el resto se usa el mismo rellenador genérico.
+Tested with `--prueba` on Greenhouse, Lever, Ashby, 50skills, umsokn.is, Teamtailor and BambooHR. Everything else goes through the same generic form filler.
 
-Para ver qué decide el rellenador en cada campo: `JS_DEBUG=1 js aplicar ID --prueba`.
+To see what the form filler decides for each field: `JS_DEBUG=1 js aplicar ID --prueba`.
 
-## Dónde se ajusta cada cosa
+## Where to change what
 
-| Archivo | Qué |
+| File | What |
 |---|---|
-| `config/ajustes.env` | rutas, umbral de puntos, ubicaciones válidas, navegador, LinkedIn (días, páginas, tope diario) |
-| `config/perfil.env` | tus datos para los formularios (ver [Tus datos](#tus-datos)) |
-| `config/respuestas.tsv` | pregunta (regex) → respuesta; gana la primera que encaja |
-| `config/palabras.tsv` | palabras clave → etiqueta y peso |
-| `config/filtros.tsv` | reglas que suben o bajan puntos y dejan avisos |
-| `config/empresas.tsv` | empresas a vigilar en cada ATS |
-| `config/plataformas.tsv` | URL → plataforma |
-| `cv/cv.json`, `cv/carta.json` | contenido del CV y banco de párrafos de la carta |
-| `cv/estilo-cv.css`, `cv/estilo-carta.css` | diseño de los PDF |
-| `node/lib/plataformas.mjs` | cómo abrir y enviar en cada ATS, y textos de confirmación |
+| `config/ajustes.env` | paths, score threshold, valid locations, browser, LinkedIn (off, days, pages, daily cap) |
+| `config/local.env` | optional and **not committed**: overrides `ajustes.env` on your computer (for example, `LINKEDIN=1`) |
+| `config/perfil.env` | your data for the forms (see [Your data](#your-data)) |
+| `config/respuestas.tsv` | question (regex) → answer; the first match wins |
+| `config/palabras.tsv` | keywords → tag and weight |
+| `config/filtros.tsv` | rules that add or subtract points and leave warnings |
+| `config/empresas.tsv` | companies to watch on each ATS |
+| `config/plataformas.tsv` | URL → platform |
+| `cv/cv.json`, `cv/carta.json` | CV content and the bank of cover letter paragraphs |
+| `cv/estilo-cv.css`, `cv/estilo-carta.css` | PDF design |
+| `node/lib/plataformas.mjs` | how to open and submit on each ATS, and confirmation texts |
 
-## Estructura
+## Layout
 
 ```
-bin/js            comando principal (js ayuda)
-bin/instalar      instala y comprueba dependencias (make instalar)
-bin/comprobar     prueba rápida sin red (make comprobar)
-lib/*.sh          fuentes, base de datos, puntuación, ATS, CV y aplicar
-lib/*.jq          puntuación y plantillas del CV y la carta
-node/             Playwright: formularios, LinkedIn y login
-config/           reglas y ajustes (TSV y .env)
-cv/               datos del CV y la carta, y estilos
-data/             base de datos, caché y sesiones del navegador (no va a git)
-salida/           CV, cartas y capturas generadas (no va a git)
+bin/js            main command (js ayuda)
+bin/instalar      installs and checks dependencies (make instalar)
+bin/comprobar     quick offline test (make comprobar)
+lib/*.sh          sources, database, scoring, ATS, CV and applying
+lib/*.jq          scoring and the CV and cover letter templates
+node/             Playwright: forms, LinkedIn and login
+config/           rules and settings (TSV and .env)
+cv/               CV and cover letter data, and styles
+data/             database, cache and browser sessions (not committed)
+salida/           generated CVs, cover letters and screenshots (not committed)
 ```
 
-## Límites conocidos
+## Known limits
 
-- **Workday** obliga a crear cuenta: el script abre la oferta y para.
-- Los **reCAPTCHA y hCaptcha** visibles (BambooHR, a veces Lever) los marcas tú; con `--submit` no envía.
-- Algunos formularios de 50skills validan la **kennitala** y quedan pendientes hasta que tengas una.
-- **Alfreð** aplica con tu perfil de Alfreð y el bloque «Hæfni» (0-5), que decides tú.
-- **Teamtailor** pide confirmar el email después de enviar.
-- **LinkedIn** prohíbe automatizar en sus condiciones de uso. El script va despacio y tiene un tope diario, pero el riesgo para la cuenta es tuyo.
-- Las preguntas abiertas («why us?») reciben el texto de la carta. Si quieres algo mejor, escríbelo antes de enviar.
-- Las fuentes dependen de APIs y páginas de terceros que pueden cambiar sin aviso.
+- **Workday** requires creating an account: the script opens the opening and stops.
+- Visible **reCAPTCHA and hCaptcha** challenges (BambooHR, sometimes Lever) are yours to solve; with `--submit` it won't submit.
+- Some 50skills forms validate the **kennitala** (Icelandic ID number) and stay pending until you have one.
+- **Alfreð** applications use your Alfreð profile and its "Hæfni" block (0-5), which you decide.
+- **Teamtailor** asks you to confirm your email after submitting.
+- **LinkedIn** forbids automation in its terms of use, so it is **off** by default. If you enable it (`LINKEDIN=1` in `config/local.env`), the script goes slowly and has a daily cap, but the risk to the account is yours.
+- Open questions ("why us?") get the cover letter text. If you want something better, write it before submitting.
+- Sources depend on third-party APIs and pages that can change without notice.
 
-## Licencia
+## License
 
 [MIT](LICENSE).
