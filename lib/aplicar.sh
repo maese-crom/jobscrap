@@ -63,8 +63,11 @@ cmd_aplicar() {
     return 0
   fi
 
-  # LinkedIn: tope diario y CV guardado
+  # LinkedIn: apagado por defecto (sus condiciones prohíben automatizar); si está activo, tope diario y CV guardado
   local extra=()
+  if [ "$plat" = linkedin ] && [ "${LINKEDIN:-0}" != 1 ]; then
+    morir "LinkedIn está desactivado (LINKEDIN=0). Ábrela con «js abrir ${id}» y solicítala a mano, o activa LINKEDIN=1 en config/local.env"
+  fi
   if [ "$plat" = linkedin ]; then
     if [ $submit = 1 ] && [ "$(_linkedin_hoy)" -ge "$LINKEDIN_MAX_DIA" ]; then
       aviso "Ya van $(_linkedin_hoy) Easy Apply hoy (tope LINKEDIN_MAX_DIA=$LINKEDIN_MAX_DIA): relleno sin enviar."
@@ -117,7 +120,7 @@ cmd_aplicar() {
         info "  La oferta se solicita fuera de LinkedIn ($plat): sigo allí."
         APLICAR_INTENTO=1 cmd_aplicar "$id" ${modo[@]+"${modo[@]}"}
       else
-        aviso "Sin Easy Apply y sin enlace externo: ábrela con «js abrir $id»"
+        aviso "Sin Easy Apply y sin enlace externo: ábrela con «js abrir ${id}»"
       fi ;;
     prueba) ok "Prueba hecha (no se ha enviado nada)" ;;
     manual|sin-sesion)
@@ -142,6 +145,18 @@ cmd_lote() {
   done
   ids=$(db "SELECT id FROM ofertas WHERE estado='candidata' ORDER BY puntos DESC LIMIT $max")
   [ -n "$ids" ] || { info "No hay ofertas en estado «candidata». Márcalas con: js marcar ID candidata"; return 0; }
+  # Con --submit se envían sin revisión: se enseña la lista y se pide confirmación escrita
+  local a enviar=0 resp
+  for a in ${args[@]+"${args[@]}"}; do [ "$a" = --submit ] && enviar=1; done
+  if [ $enviar = 1 ]; then
+    [ -t 0 ] || morir "js lote --submit pide confirmación: ejecútalo en una terminal"
+    info "Con --submit se envían estas candidaturas sin que las revises una a una:"
+    while read -r id; do
+      [ -n "$id" ] && info "  · $id — $(db_campo "$id" empresa) — $(db_campo "$id" titulo)"
+    done <<< "$ids"
+    read -r -p "Escribe «si» para enviarlas: " resp
+    [ "$resp" = si ] || { info "Cancelado: no se ha enviado nada."; return 0; }
+  fi
   info "Voy a aplicar a $(printf '%s\n' "$ids" | grep -c .) ofertas."
   while read -r id; do
     [ -n "$id" ] || continue

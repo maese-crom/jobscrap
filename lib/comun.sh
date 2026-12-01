@@ -16,7 +16,7 @@ morir() { error "$*"; exit 1; }
 
 requiere() {
   local c
-  for c in "$@"; do command -v "$c" >/dev/null 2>&1 || morir "Falta el comando «$c»"; done
+  for c in "$@"; do command -v "$c" >/dev/null 2>&1 || morir "Falta el comando «${c}»"; done
 }
 
 # --- HTTP ---
@@ -96,7 +96,8 @@ navegador_pdf() {
 html_a_pdf() {
   local html=$1 pdf=$2 nav
   nav=$(navegador_pdf) || morir "No encuentro Chrome, Brave ni Chromium para generar PDFs"
-  "$nav" --headless --disable-gpu --no-pdf-header-footer --virtual-time-budget=5000 \
+  # En CI (GitHub Actions define CI=true) el sandbox de Chrome puede fallar en Ubuntu 24.04: solo ahí se quita
+  "$nav" --headless --disable-gpu --no-pdf-header-footer --virtual-time-budget=5000 ${CI:+--no-sandbox} \
     --print-to-pdf="$pdf" "file://$(cd "$(dirname "$html")" && pwd)/$(basename "$html")" >/dev/null 2>&1
   [ -s "$pdf" ] || morir "No se ha generado $pdf"
 }
@@ -117,6 +118,8 @@ paginas_pdf() { pdfinfo "$1" 2>/dev/null | awk '/^Pages:/{print $2}'; }
 # config/perfil.env, cv/cv.json y cv/carta.json son tuyos y no van a git. Si falta alguno (por ejemplo,
 # recién clonado), se usa su versión de ejemplo (*.ejemplo.*, John Doe). JS_EJEMPLO=1 fuerza los de
 # ejemplo (lo usa bin/comprobar). Deja en DATOS_EJEMPLO los archivos que faltan.
+# CV_JSON y CARTA_JSON los usa lib/cv.sh (shellcheck revisa cada archivo por separado).
+# shellcheck disable=SC2034
 datos_personales() {
   PERFIL_ENV="$RAIZ/config/perfil.env"
   CV_JSON="$RAIZ/cv/cv.json"

@@ -1,0 +1,27 @@
+# CI: en cada push y pull request instala jobscrap desde cero en Ubuntu, pasa shellcheck
+# y ejecuta la prueba rápida sin red (sintaxis, reglas y un CV y una carta de ejemplo en PDF).
+name: comprobar
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  comprobar:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: shellcheck
+        run: shellcheck -x -S warning bin/js bin/instalar bin/comprobar lib/*.sh
+
+      - name: make instalar (apt, npm ci, Chromium de Playwright y prueba sin red)
+        run: make instalar

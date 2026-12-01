@@ -50,6 +50,7 @@ oferta_desde_url() {
           descripcion: (($l.shortDescriptionHtml // "") + "\n" + ($l.description // "")) }'
       return ;;
     linkedin)
+      [ "${LINKEDIN:-0}" = 1 ] || morir "LinkedIn está desactivado (LINKEDIN=0): se activa con LINKEDIN=1 en config/local.env"
       id=$(printf '%s' "$url" | grep -oE '(currentJobId=|/view/)[0-9]+' | grep -oE '[0-9]+' | head -1)
       node "$RAIZ/node/linkedin-buscar.mjs" --oferta "$id" --perfil "$RAIZ/data/navegador"
       return ;;
