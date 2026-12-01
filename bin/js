@@ -1,0 +1,204 @@
+#!/usr/bin/env bash
+# jobscrap: búsqueda de empleo en Islandia sin IA.
+# Uso: js <comando> [opciones]   (js ayuda para ver todos)
+# Sin -e a propósito: en scraping un grep vacío o un 404 no debe cortar todo; los errores se tratan a mano.
+set -uo pipefail
+
+# Ruta real del script aunque se llame desde un enlace simbólico (readlink -f no existe en macOS antiguos)
+RAIZ=$(cd "$(dirname "$(perl -MCwd -e 'print Cwd::abs_path(shift)' "${BASH_SOURCE[0]}")")/.." && pwd)
+# shellcheck source=/dev/null
+source "$RAIZ/config/ajustes.env"
+for f in comun db fuentes puntuar ats oferta cv aplicar; do
+  # shellcheck source=/dev/null
+  source "$RAIZ/lib/$f.sh"
+done
+requiere curl jq sqlite3 perl
+datos_personales
+mkdir -p "$CACHE" "$SALIDA"
+db_init
+
+uso() {
+  cat <<'EOF'
+jobscrap — búsqueda de empleo en Islandia sin IA
+
+BUSCAR
+  js scrap [fuente...]        Descarga ofertas (por defecto todas) y enseña las nuevas.
+                              Fuentes: alfred 50skills umsokn greenhouse ashby lever recruitee
+                                       workable teamtailor bamboohr workday linkedin
+  js nuevas [--todas] [--min N] [--estado E] [--fuente F]
+                              Lista ofertas (por defecto: nuevas con puntos ≥ UMBRAL).
+  js ver ID                   Ficha completa de una oferta (ID, prefijo único o URL).
+  js abrir ID                 Abre el anuncio en el navegador.
+  js marcar ID ESTADO [nota]  nueva | vista | candidata | descartada | enviada | pendiente | rechazada
+  js url URL                  Añade una oferta suelta (cualquier web o ATS) y la puntúa.
+  js estado                   Resumen por estado y últimos movimientos.
+
+ATS
+  js ats URL                  Detecta la plataforma del formulario (umsokn, 50skills, Teamtailor...).
+  js ats buscar NOMBRE|DOMINIO [--guardar]
+                              Busca el ATS de una empresa: prueba slugs en todas las APIs y
+                              rastrea /storf, /atvinna, /careers... de su web. Con --guardar
+                              los añade a config/empresas.tsv.
+
+CV Y CARTA
+  js cv ID|URL [--perfil sistemas|fullstack] [--porque "frase"] [--sin-carta] [--abrir]
+                              Genera CV y carta a medida en salida/<empresa>-<id>/ (PDF de 1 página
+                              y carta+CV en un solo PDF). Edita carta.html y usa «js pdf» para rehacer.
+  js pdf CARPETA              Regenera los PDF de una carpeta tras editar los HTML.
+
+APLICAR
+  js aplicar ID|URL [--submit] [--headless] [--prueba]
+                              Rellena el formulario. Por defecto se para antes de enviar para que
+                              revises; con --submit envía solo si no queda nada pendiente.
+                              --prueba rellena sin navegador visible, hace captura y nunca envía.
+  js lote [--submit] [--max N]
+                              Aplica a todas las ofertas en estado «candidata».
+  js linkedin-login           Abre el navegador del script para iniciar sesión en LinkedIn y Alfreð.
+EOF
+}
+
+# ---------------------------------------------------------------------------------------------
+cmd_scrap() {
+  local fuentes=("$@") ts tmp f n total=0
+  [ ${#fuentes[@]} -gt 0 ] || read -r -a fuentes <<< "$FUENTES_TODAS"
+  ts=$(date '+%Y-%m-%d %H:%M:%S')
+  tmp=$(mktemp -d)
+  for f in "${fuentes[@]}"; do
+    declare -F "fuente_$f" >/dev/null || { error "Fuente desconocida: $f"; continue; }
+    log "→ $f"
+    if "fuente_$f" > "$tmp/$f.ndjson" 2> "$tmp/$f.err"; then :; else aviso "$f terminó con errores"; fi
+    grep -v '^\s*$' "$tmp/$f.err" | sed 's/^/    /' | head -5 >&2 || true
+    n=$(grep -c . "$tmp/$f.ndjson" || true)
+    total=$((total + n))
+    ok "$f: $n ofertas"
+  done
+  cat "$tmp"/*.ndjson | limpiar_ndjson > "$tmp/todo.ndjson"
+  db_ingerir "$tmp/todo.ndjson" "$ts"
+  rm -rf "$tmp"
+
+  puntuar "puntos IS NULL OR ultima_vez = $(sql_txt "$ts")"
+  _alfred_idiomas "$ts"
+  db_marcar_conocidas
+
+  local nuevas relevantes
+  nuevas=$(db "SELECT count(*) FROM ofertas WHERE primera_vez = $(sql_txt "$ts")")
+  relevantes=$(db "SELECT count(*) FROM ofertas WHERE primera_vez = $(sql_txt "$ts") AND estado='nueva' AND puntos >= $UMBRAL")
+  info ""
+  info "${_N}$total ofertas leídas · $nuevas nuevas · $relevantes con ≥ $UMBRAL puntos${_0}"
+  [ "$relevantes" -gt 0 ] && cmd_nuevas --desde "$ts"
+  return 0
+}
+
+# Alfreð no da los idiomas ni los requisitos en el listado: los pide a la ficha de las que puntúan.
+_alfred_idiomas() {
+  local ts=$1 id slug det
+  db -separator $'\t' "SELECT id, replace(url,'https://alfred.is/starf/','') FROM ofertas
+      WHERE fuente='alfred' AND puntos >= $UMBRAL AND estado='nueva' AND idioma NOT LIKE '%alfred-idiomas:%'
+        AND ultima_vez = $(sql_txt "$ts")" |
+    while IFS=$'\t' read -r id slug; do
+      alfred_completar "$id" "$slug"
+      sleep 0.3
+    done
+}
+
+# alfred_completar ID SLUG: guarda idiomas y descripción completa de la ficha y vuelve a puntuar
+alfred_completar() {
+  local id=$1 slug=$2 det
+  det=$(alfred_detalle "$slug" 2>/dev/null) || return 0
+  [ -n "$det" ] || return 0
+  db "UPDATE ofertas SET
+        idioma = trim(idioma || ' alfred-idiomas:' || $(sql_txt "$(jq -r .idiomas <<< "$det")")),
+        descripcion = $(sql_txt "$(jq -r .html <<< "$det" | html_a_texto)")
+      WHERE id=$(sql_txt "$id")"
+  puntuar "id=$(sql_txt "$id")"
+}
+
+cmd_nuevas() {
+  local donde="estado='nueva' AND puntos >= $UMBRAL" orden="puntos DESC, plazo"
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --todas) donde="1=1" ;;
+      --min) donde="$donde AND puntos >= $2"; shift ;;
+      --estado) donde="estado=$(sql_txt "$2")"; shift ;;
+      --fuente) donde="$donde AND fuente=$(sql_txt "$2")"; shift ;;
+      --desde) donde="$donde AND primera_vez >= $(sql_txt "$2")"; shift ;;
+      *) morir "Opción desconocida: $1" ;;
+    esac
+    shift
+  done
+  db -separator $'\t' "SELECT substr(id,1,34), puntos, substr(empresa,1,22), substr(titulo,1,48), COALESCE(NULLIF(plazo,''),'-'),
+                              substr(COALESCE(avisos,''),1,70)
+                       FROM ofertas WHERE $donde ORDER BY $orden LIMIT 200" |
+    awk -F'\t' -v N="$_N" -v Z="$_0" -v G="$_G" '
+      BEGIN { printf "%s%-34s %4s  %-22s  %-48s  %-10s  %s%s\n", N, "ID", "PTS", "EMPRESA", "PUESTO", "PLAZO", "AVISOS", Z }
+      { printf "%-34s %4s  %-22s  %-48s  %-10s  %s%s%s\n", $1, $2, $3, $4, $5, G, $6, Z }'
+}
+
+cmd_ver() {
+  local id
+  id=$(db_resolver "${1:?Falta el ID}") ; [ -n "$id" ] || morir "No encuentro la oferta $1"
+  db -line "SELECT id, estado, puntos, etiquetas, avisos, empresa, titulo, ubicacion, plazo, publicada,
+                   plataforma, url, url_aplicar, idioma, carpeta, nota, primera_vez FROM ofertas WHERE id=$(sql_txt "$id")"
+  info ""
+  db "SELECT descripcion FROM ofertas WHERE id=$(sql_txt "$id")" | fold -s -w 110
+}
+
+cmd_marcar() {
+  local id
+  id=$(db_resolver "${1:?Falta el ID}"); [ -n "$id" ] || morir "No encuentro la oferta $1"
+  case ${2:?Falta el estado} in
+    nueva|vista|candidata|descartada|preparada|enviada|pendiente|rechazada|conocida) ;;
+    *) morir "Estado no válido: $2" ;;
+  esac
+  db_estado "$id" "$2" "${3:-}"
+  ok "$id → $2"
+}
+
+cmd_estado() {
+  db -column -header "SELECT estado, count(*) AS ofertas, sum(puntos >= $UMBRAL) AS relevantes FROM ofertas GROUP BY estado ORDER BY 2 DESC"
+  info ""
+  info "${_N}Últimos movimientos${_0}"
+  db -column "SELECT fecha, id, evento, substr(detalle,1,60) FROM historial ORDER BY rowid DESC LIMIT 15"
+}
+
+cmd_ats() {
+  if [ "${1:-}" = buscar ]; then
+    shift
+    local guardar=0 args=() tmp
+    for a in "$@"; do [ "$a" = --guardar ] && guardar=1 || args+=("$a"); done
+    [ ${#args[@]} -gt 0 ] || morir "Uso: js ats buscar NOMBRE|DOMINIO [--guardar]"
+    tmp=$(mktemp)
+    ATS_ENCONTRADOS=$tmp ats_buscar "${args[@]}"
+    if [ $guardar = 1 ] && [ -s "$tmp" ]; then
+      while IFS=$'\t' read -r a s n; do
+        if awk -F'\t' -v a="$a" -v s="$s" '$1==a && $2==s {f=1} END {exit !f}' "$RAIZ/config/empresas.tsv"; then
+          log "  ya estaba: $a $s"
+        else
+          printf '%s\t%s\t%s\n' "$a" "$s" "$n" >> "$RAIZ/config/empresas.tsv"; ok "añadida a empresas.tsv: $a $s"
+        fi
+      done < "$tmp"
+    fi
+    rm -f "$tmp"
+  else
+    ats_detectar "${1:?Falta la URL}" | awk -F'\t' '{ printf "plataforma: %s\nformulario: %s\n", $1, $2 }'
+  fi
+}
+
+cmd=${1:-ayuda}; shift || true
+case $cmd in
+  scrap)            cmd_scrap "$@" ;;
+  nuevas|lista|ls)  cmd_nuevas "$@" ;;
+  ver)              cmd_ver "$@" ;;
+  abrir)            id=$(db_resolver "${1:?Falta el ID}"); abrir_archivo "$(db_campo "$id" url)" ;;
+  marcar)           cmd_marcar "$@" ;;
+  url)              id=$(importar_url "${1:?Falta la URL}"); ok "Añadida: $id"; cmd_ver "$id" | head -20 ;;
+  estado)           cmd_estado ;;
+  ats)              cmd_ats "$@" ;;
+  cv)               cmd_cv "$@" ;;
+  pdf)              cmd_pdf "$@" ;;
+  aplicar)          cmd_aplicar "$@" ;;
+  lote)             cmd_lote "$@" ;;
+  linkedin-login)   node "$RAIZ/node/login.mjs" --perfil "$RAIZ/data/navegador" ;;
+  ayuda|-h|--help)  uso ;;
+  *)                error "Comando desconocido: $cmd"; uso; exit 1 ;;
+esac

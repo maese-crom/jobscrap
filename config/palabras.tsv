@@ -1,0 +1,40 @@
+# Palabras clave → etiqueta y peso. Se buscan en el título y la descripción (regex, sin distinguir mayúsculas).
+# Cada regla suma peso × apariciones (máximo 3 apariciones por regla) y cada etiqueta suma como mucho 30.
+# Las etiquetas sirven también para elegir el CV (sistemas o fullstack), los bloques del CV y los párrafos de la carta.
+#
+# Etiquetas: sys net dc sec cloud devops db backend frontend mobile qa support ai hw it
+
+# --- Sistemas ---
+\blinux\b|\bunix\b|debian|ubuntu|red ?hat|rhel	sys	4
+system ?admin|sysadmin|systems? engineer|kerfisstj[oó]r|kerfisrekst|rekstrarþjónust|it operations|infrastructure	sys	5
+windows server|active directory|\bentra\b|intune|group polic|microsoft 365|\bm365\b|exchange	sys	3
+\bbash\b|powershell|shell script|scripting|automat	sys	3
+\bservers?\b|vmware|virtuali[sz]|hyper-?v|proxmox|storage|backup	sys	3
+# --- Redes ---
+\bnetwork|netkerf|netsérfræð|\blan\b|\bwan\b|tcp/ip|routing|switch(es|ing)?\b|firewall|\bvpn\b	net	5
+\bbgp\b|\bospf\b|vxlan|evpn|\bdns\b|\bdhcp\b|cisco|juniper|fortinet|palo alto	net	4
+# --- Centro de datos y hardware ---
+data ?cent(er|re)|datacenter|gagnaver|colocation|\bhpc\b|\bgpu\b	dc	6
+\brack|cabling|cable management|server hardware|hardware	dc	4
+technician|tæknima[ðd]|field engineer|on-?site support|installation|repair	hw	4
+# --- Seguridad ---
+security|öryggi|\bsoc\b|\bsiem\b|pentest|penetration|vulnerabilit|incident response|threat	sec	5
+iso ?27001|\bnist\b|\bgrc\b|compliance|\bgdpr\b|risk assess|audit|\bisms\b|pci.?dss	sec	3
+# --- Nube y DevOps ---
+\bazure\b|\baws\b|\bgcp\b|google cloud|\bcloud\b|ský(ja|ið|ja)?lausn|skýjarekst	cloud	4
+devops|\bsre\b|ci/?cd|pipeline|docker|kubernetes|\bk8s\b|terraform|ansible|infrastructure as code	devops	5
+monitoring|observability|grafana|prometheus|on-?call|uptime|incident	devops	3
+# --- Datos ---
+postgres|\bsql\b|database|gagnagrunn|\bdba\b|mysql|mariadb|oracle|sqlite|supabase	db	5
+# --- Desarrollo ---
+back-?end|\bapis?\b|rest(ful)?\b|node(\.?js)?\b|typescript|python|microservices|graphql|deno|fastify	backend	5
+software (engineer|developer|development)|hugbúnaðar|forritar|forritun|developer|programmer	backend	3
+front-?end|\breact\b|next\.?js|\bvue\b|angular|\bcss\b|tailwind|\bui\b|\bux\b|web (app|development)|vefforrit	frontend	4
+react native|\bexpo\b|\bios\b|android|mobile app|\bswift\b|kotlin|app(s)? (development|developer)|smáforrit	mobile	6
+# --- Calidad y soporte ---
+\bqa\b|quality assurance|\btest(ing|er|s)?\b|prófar|prófun	qa	5
+support|helpdesk|help desk|service desk|notendaþjónust|tækniaðstoð|troubleshoot|ticket	support	4
+# --- IA ---
+\bai\b|\bllm|machine learning|gervigreind|\bclaude\b|copilot|generative|\bml\b	ai	4
+# --- IT genérico (poco peso) ---
+\bit\b|upplýsingatækni|tölvu|software|hugbúnað|engineer|tech(nical|nology)?	it	2

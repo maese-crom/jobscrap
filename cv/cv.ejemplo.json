@@ -1,0 +1,151 @@
+{
+  "_leeme": "EJEMPLO con datos inventados (John Doe). Cópialo a cv/cv.json y pon tu CV (cv.json no se sube a git). Textos en inglés. Un texto puede ser una cadena o {\"sistemas\": ..., \"fullstack\": ...}. «perfiles» limita un bloque a uno de los dos CV; «tags» decide el orden según la oferta (etiquetas de config/palabras.tsv); «prioridad» suma puntos fijos. El HTML de los textos se pega tal cual.",
+  "nombre": "John Doe",
+  "contacto": [
+    {"texto": "john.doe@example.com"},
+    {"texto": "+351 000 000 000"},
+    {"texto": "github.com/johndoe-example", "url": "https://github.com/johndoe-example"},
+    {"texto": "linkedin.com/in/johndoe-example", "url": "https://www.linkedin.com/in/johndoe-example"}
+  ],
+  "perfiles": {
+    "sistemas": {
+      "titular": "Systems &amp; Network Technician · Linux, Networking &amp; DevOps · Lisbon, Portugal",
+      "resumen": "Systems and network technician with hands-on experience from hardware and Linux servers up to dynamic routing (OSPF, BGP) and containerised services. Holds a vocational diploma in IT Systems &amp; Networks and completed a project-based software engineering programme. Since 2024 I have run the production infrastructure of a small software company: deployments, backups, monitoring and security. Linux every day, Bash to automate.",
+      "secciones": ["perfil", "proyectos", "experiencia", "formacion", "habilidades"],
+      "titulo_proyectos": "Systems &amp; networking projects"
+    },
+    "fullstack": {
+      "titular": "Full-Stack Engineer · Web &amp; Backend · Lisbon, Portugal",
+      "resumen": "Full-stack engineer who has taken web products from idea to production: frontend, backend, database and deployment. Comfortable owning a feature end to end and talking to the people who use it. Completed a project-based software engineering programme and holds a vocational diploma in IT Systems &amp; Networks.",
+      "secciones": ["perfil", "experiencia", "proyectos", "formacion", "habilidades"],
+      "titulo_proyectos": "Projects"
+    }
+  },
+
+  "proyectos": [
+    {
+      "id": "homelab",
+      "titulo": "Homelab · three-node Proxmox cluster",
+      "meta": "Proxmox · ZFS · WireGuard",
+      "texto": "Three-node Proxmox cluster with ZFS replication, a WireGuard VPN, internal DNS with Unbound and nightly off-site backups, checked with a monthly restore drill.",
+      "tags": ["sys", "dc", "hw", "net"],
+      "perfiles": ["sistemas"],
+      "prioridad": 6
+    },
+    {
+      "id": "bgp",
+      "titulo": "BGP lab · spine-leaf fabric",
+      "meta": "GNS3 · FRRouting · Docker",
+      "texto": "Spine-leaf lab with an OSPF underlay, the spines as iBGP route reflectors and an EVPN-VXLAN overlay, documented step by step so others can rebuild it.",
+      "tags": ["net", "dc", "sys"],
+      "perfiles": ["sistemas"],
+      "prioridad": 5
+    },
+    {
+      "id": "monitorizacion",
+      "titulo": "Monitoring stack",
+      "meta": "Prometheus · Grafana · Docker Compose",
+      "texto": "Prometheus, Alertmanager and Grafana with custom exporters for 40 Linux hosts; alerts routed by severity to chat and to the on-call phone.",
+      "tags": ["devops", "sys", "cloud", "sec"],
+      "perfiles": ["sistemas"],
+      "prioridad": 4
+    },
+    {
+      "id": "reservas",
+      "titulo": "Booking platform · real-time web app",
+      "meta": "React · TypeScript · Node.js · PostgreSQL",
+      "texto": "Booking web app with a React + TypeScript frontend, a Node.js REST API, PostgreSQL and WebSocket notifications, deployed with Docker behind an Nginx TLS proxy.",
+      "tags": ["frontend", "backend", "db", "devops"],
+      "perfiles": ["fullstack"],
+      "prioridad": 6
+    }
+  ],
+
+  "otros_proyectos": {
+    "sistemas": "A ping clone in C with raw ICMP sockets, a small shell in C (pipes, redirections, signals) and Ansible playbooks to harden Debian servers.",
+    "fullstack": "A shell in C; a chat server in C++; a browser game with Canvas; a command-line tool to track personal expenses."
+  },
+
+  "experiencia": [
+    {
+      "cargo": "Systems Administrator",
+      "empresa": "Example Software Ltd.",
+      "fechas": "Mar 2024 — present",
+      "lugar": "Lisbon",
+      "sub": {
+        "sistemas": "Infrastructure, Security &amp; Operations",
+        "fullstack": "Infrastructure &amp; Internal Tools"
+      },
+      "vinetas": [
+        {"html": "Run 30 Linux servers and the office network: patching, backups, firewall rules, VPN and DNS.", "tags": ["sys", "net", "dc"], "perfiles": ["sistemas"]},
+        {"html": "Moved deployments to CI/CD pipelines and containers, and wrote the runbooks for incidents and on-call.", "tags": ["devops", "sys", "cloud"], "perfiles": ["sistemas"]},
+        {"html": "Security: access reviews, secrets management, TLS certificates and GDPR requests.", "tags": ["sec"], "perfiles": ["sistemas"]},
+        {"html": "Built internal tools in TypeScript and Node.js (inventory, on-call rota, asset tracking) used daily by 60 people.", "tags": ["backend", "frontend"], "perfiles": ["fullstack"]},
+        {"html": "Own the PostgreSQL database and the deployment pipeline of the customer portal.", "tags": ["db", "devops", "backend"], "perfiles": ["fullstack"]}
+      ],
+      "stack": {"fullstack": "TypeScript, Node.js, React, PostgreSQL, Docker, GitHub Actions."}
+    },
+    {
+      "cargo": "Junior Web Developer",
+      "empresa": "Acme Digital",
+      "fechas": "Jun 2022 — Feb 2024",
+      "lugar": "Porto",
+      "vinetas": [
+        {"html": "Backend and API work for e-commerce sites; looked after the staging servers.", "tags": ["backend", "sys"], "perfiles": ["sistemas"]},
+        {"html": "Frontend and backend work for e-commerce clients: React components, REST APIs and payment integrations.", "tags": ["frontend", "backend"], "perfiles": ["fullstack"]}
+      ]
+    },
+    {
+      "cargo": "IT Support Technician",
+      "empresa": {"sistemas": "Initech Services", "fullstack": "Initech"},
+      "fechas": "Sep 2021 — May 2022",
+      "lugar": "Porto",
+      "vinetas": [
+        {"html": "First-line support for 200 users: imaging and configuring laptops, hardware repairs and network incidents.", "tags": ["hw", "support", "sys", "net"], "perfiles": ["sistemas"]},
+        {"html": "First-line support: imaging laptops, hardware repairs and network incidents.", "tags": ["hw", "support", "sys"], "perfiles": ["fullstack"]}
+      ]
+    }
+  ],
+
+  "formacion": [
+    {
+      "titulo": "IT Systems &amp; Networks Technician",
+      "centro": "Example Technical Institute",
+      "fechas": "Jun 2021",
+      "texto": {
+        "sistemas": "Two-year vocational diploma (EQF level 4): hardware, Windows and Linux, LANs, network services (DNS, DHCP, web, FTP) and Windows Server with Active Directory.",
+        "fullstack": "Two-year vocational diploma (EQF level 4): hardware, operating systems, networks and network services."
+      },
+      "orden": {"sistemas": 1, "fullstack": 2}
+    },
+    {
+      "titulo": "Software Engineering Programme",
+      "centro": "Example Coding School",
+      "fechas": "Sep 2022 — Jun 2024",
+      "texto": {
+        "sistemas": "Project-based, peer-reviewed programme: C, C++, Unix (processes, signals, threads), networking and containers.",
+        "fullstack": "Project-based, peer-reviewed programme with high code-quality standards: C, C++, web development and teamwork."
+      },
+      "orden": {"sistemas": 2, "fullstack": 1}
+    }
+  ],
+
+  "habilidades": [
+    {"cat": "OS", "texto": "Linux (Debian, Ubuntu, Alpine), Windows and Windows Server, macOS.", "tags": ["sys", "support", "hw"], "perfiles": ["sistemas"]},
+    {"cat": "Networking", "texto": "TCP/IP, VLANs, OSPF, BGP, EVPN-VXLAN, WireGuard, GNS3, FRRouting.", "tags": ["net", "dc"], "perfiles": ["sistemas"]},
+    {"cat": "Services", "texto": "DNS, DHCP, Nginx (TLS, reverse proxy), Active Directory, PostgreSQL.", "tags": ["sys", "net", "db"], "perfiles": ["sistemas"]},
+    {"cat": "Containers", "texto": "Docker, Docker Compose, Proxmox, GitHub Actions.", "tags": ["devops", "cloud"], "perfiles": ["sistemas"]},
+    {"cat": "Scripting", "texto": "Bash, Python, Ansible, Make, cron. Troubleshooting with tcpdump, strace and lsof.", "tags": ["sys", "devops", "support", "qa"], "perfiles": ["sistemas"]},
+    {"cat": "Security", "texto": "TLS, secrets management, firewalls, access reviews, GDPR.", "tags": ["sec"], "perfiles": ["sistemas"]},
+    {"cat": "Programming", "texto": "C, C++, TypeScript, SQL, Node.js, React.", "tags": ["backend", "frontend", "mobile"], "perfiles": ["sistemas"]},
+
+    {"cat": "Frontend", "texto": "React, TypeScript, Next.js, Tailwind CSS, accessibility basics.", "tags": ["frontend"], "perfiles": ["fullstack"]},
+    {"cat": "Backend", "texto": "Node.js, Express, Fastify, REST APIs, WebSockets, background jobs.", "tags": ["backend"], "perfiles": ["fullstack"]},
+    {"cat": "Data", "texto": "PostgreSQL, schema design, query optimisation, SQLite, Redis.", "tags": ["db"], "perfiles": ["fullstack"]},
+    {"cat": "Infrastructure", "texto": "Docker, Docker Compose, Nginx, Linux, Bash, GitHub Actions.", "tags": ["devops", "cloud", "sys"], "perfiles": ["fullstack"]},
+    {"cat": "Programming", "texto": "TypeScript, JavaScript, Python, C, C++, SQL, Bash.", "tags": ["backend", "frontend"], "perfiles": ["fullstack"]},
+    {"cat": "Other", "texto": "Testing with Vitest and Playwright, OAuth, JWT, GDPR compliance.", "tags": ["qa", "sec"], "perfiles": ["fullstack"]}
+  ],
+
+  "idiomas": "Portuguese (native) · English (C1)"
+}

@@ -1,0 +1,109 @@
+# Empresas a vigilar por ATS. Formato: ats TAB slug TAB nombre
+#   teamtailor: el dominio (empresa.teamtailor.com o el propio, como atvinna.advania.is)
+#   workday:    tenant.wdN/Sitio (sale de la URL: alvotech.wd103.myworkdayjobs.com/en-US/Alvotech_Careers)
+# Para añadir una: js ats buscar "Nombre" --guardar   (o js ats buscar dominio.is --guardar)
+
+# --- 50skills (jobs.50skills.com/<slug>) ---
+50skills	advania	Advania
+50skills	akureyri	Akureyrarbær
+50skills	alvotech	Alvotech
+50skills	ankeri	Ankeri Solutions
+50skills	aranja	Aranja
+50skills	arionbanki	Arion banki
+50skills	bluelagoon	Blue Lagoon
+50skills	ccpgames	CCP Games
+50skills	controlant	Controlant
+50skills	creditinfo	Creditinfo
+50skills	decode	deCODE genetics
+50skills	dohop	Dohop
+50skills	eimskip	Eimskip
+50skills	festi	Festi
+50skills	GRID	GRID
+50skills	hagvangur	Hagvangur (agencia)
+50skills	icelandair	Icelandair
+50skills	isavia	Isavia
+50skills	kaptio	Kaptio
+50skills	kopavogur	Kópavogsbær
+50skills	landsbankinn	Landsbankinn
+50skills	landsnet	Landsnet
+50skills	ljosleidarinn	Ljósleiðarinn
+50skills	lsretail	LS Retail
+50skills	meniga	Meniga
+50skills	mognum	Mögnum (agencia)
+50skills	myrkurgames	Myrkur Games
+50skills	nova	Nova
+50skills	outcome	Outcome
+50skills	ru	Háskólinn í Reykjavík
+50skills	ruv	RÚV
+50skills	samskip	Samskip
+50skills	sedlabanki	Seðlabanki Íslands
+50skills	sidekick	Sidekick Health
+50skills	smittendating	Smitten
+50skills	syn	Sýn
+50skills	taktikal	Taktikal
+50skills	ternsystems	Tern Systems
+50skills	tixly	Tixly
+50skills	tm	TM
+50skills	travelade	Travelade
+50skills	vis	VÍS
+50skills	wise	Wise lausnir
+
+# --- umsokn.is (<slug>.umsokn.is) ---
+umsokn	arionbanki	Arion banki
+umsokn	coripharma	Coripharma
+umsokn	isavia	Isavia
+umsokn	kopavogur	Kópavogsbær
+umsokn	kvika	Kvika
+umsokn	landsvirkjun	Landsvirkjun
+umsokn	mila	Míla
+umsokn	ofar	Ofar
+umsokn	origo	Origo
+umsokn	rarik	RARIK
+umsokn	rb	RB (Reiknistofa bankanna)
+umsokn	siminn	Síminn
+umsokn	sjova	Sjóvá
+umsokn	syndis	Syndis
+
+# --- Teamtailor (dominio) ---
+teamtailor	atvinna.advania.is	Advania
+teamtailor	atnorth.teamtailor.com	atNorth
+teamtailor	lsretail.teamtailor.com	LS Retail
+teamtailor	origo.teamtailor.com	Origo
+
+# --- BambooHR (<slug>.bamboohr.com) ---
+bamboohr	abler	Abler
+bamboohr	borealisdatacenter	Borealis Data Center
+bamboohr	creditinfo	Creditinfo
+bamboohr	decode	deCODE genetics
+bamboohr	dohop	Dohop
+bamboohr	gangverk	Gangverk
+bamboohr	meniga	Meniga
+bamboohr	treble	Treble Technologies
+
+# --- Workday ---
+workday	alvotech.wd103/Alvotech_Careers	Alvotech
+workday	jbtm.wd108/JBT_Marel_Career_Site	JBT Marel
+
+# --- Greenhouse (boards-api.greenhouse.io/v1/boards/<slug>) ---
+greenhouse	asana	Asana
+# greenhouse	canonical	Canonical   (descartada el 24 nov.: prohíbe IA y pide notas del instituto y grado)
+greenhouse	coreweave	CoreWeave
+greenhouse	coreweaveu	CoreWeave
+greenhouse	nebius	Nebius
+greenhouse	planetscale	PlanetScale
+greenhouse	ripple	Ripple
+greenhouse	tempo	Tempo
+greenhouse	tripadvisor	Bókun / Tripadvisor
+
+# --- Ashby (jobs.ashbyhq.com/<slug>) ---
+ashby	crusoe	Crusoe
+ashby	genki	Genki
+ashby	GitBook	GitBook
+ashby	supabase	Supabase
+ashby	teya	Teya
+ashby	TigerData	Tiger Data
+ashby	verne	Verne
+
+# --- Lever (jobs.lever.co/<slug>) ---
+lever	metabase	Metabase
+lever	too-lost	Too Lost

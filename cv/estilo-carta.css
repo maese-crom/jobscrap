@@ -1,0 +1,17 @@
+/* Estilo de la carta (el mismo de las cartas de ../cv/candidaturas). */
+@page { size: A4; margin: 22mm 22mm; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, sans-serif;
+  color: #111;
+  font-size: 10.5pt;
+  line-height: 1.5;
+  max-width: 166mm;
+  margin: 0 auto;
+}
+header { border-bottom: 1.5px solid #111; padding-bottom: 6px; margin-bottom: 18px; }
+.name { font-size: 18pt; font-weight: 700; letter-spacing: -0.02em; }
+.contact { font-size: 9pt; color: #555; margin-top: 2px; }
+.meta { color: #555; margin-bottom: 16px; }
+p { margin: 0 0 10px; }
+ul { margin: 0 0 10px; padding-left: 18px; }
+li { margin-bottom: 3px; }

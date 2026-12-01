@@ -1,0 +1,18 @@
+# Dependencias (se reinstalan con «make instalar»)
+node_modules/
+
+# Datos locales: ofertas, caché y SESIONES del navegador (cookies de LinkedIn y Alfreð). Nunca a git.
+data/
+
+# CV, cartas y capturas generadas
+salida/
+
+.DS_Store
+
+# Tus datos personales: se quedan en tu PC. En el repo van las versiones *.ejemplo.* (John Doe).
+config/perfil.env
+cv/cv.json
+cv/carta.json
+
+# Notas de sesión locales
+MEMORY.md

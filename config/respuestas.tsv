@@ -1,0 +1,102 @@
+# Respuestas automáticas de los formularios.
+# Formato: patrón (regex sin distinguir mayúsculas, se busca en la etiqueta de la pregunta) TAB respuesta.
+# Gana la PRIMERA línea que encaje, así que lo específico va antes que lo general.
+#
+# La respuesta puede usar ${VARIABLES} de config/perfil.env y estos valores especiales:
+#   @cv         sube el CV (en un campo de texto largo, pega el texto del CV)
+#   @carta      sube la carta en PDF (en un campo de texto largo, pega el texto de la carta)
+#   @combinado  sube un solo PDF con la carta y el CV
+#   @fecha      FECHA_INICIO con el formato que pida el campo (ISO, MM/DD/YYYY o DD.MM.YYYY)
+#   @marcar     marca la casilla (consentimientos, condiciones)
+#   @saltar     déjalo vacío a propósito
+#   @opcion:X   solo en desplegables y opciones; en un campo de texto libre se deja vacío
+#   texto||núm  en campos numéricos se usa lo de después de || (vacío = dejarlo en blanco)
+# En desplegables y botones de opción la respuesta se compara con el texto de cada opción;
+# separa alternativas con | (por ejemplo «I don't wish|Prefer not|Decline»).
+#
+# Si una pregunta obligatoria no encaja con nada, el script se para y te la enseña.
+
+# --- Lo primero: preguntas que otras reglas confundirían ---
+pronoun	@saltar
+
+# --- Archivos y textos largos ---
+other (documents|attachments)|önnur fylgigögn|additional (documents|files)|viðbótarskr|image \(jpg|photo	@saltar
+cover.?letter|kynningarbr[eé]f|motivation(al)? letter|letter of motivation	@carta
+why (do you|would you|are you)|what (interests|interested|excites|attracts|motivates) you|tell us (about yourself|why)|af hverju|hvað vakti áhuga	@carta
+resume|r[ée]sum[ée]|\bcv\b|curriculum|ferilskr[áa]	@cv
+
+# --- Nombre ---
+middle name	@saltar
+preferred (first )?name|nickname	${NOMBRE}
+first.?name|given.?name|fornafn	${NOMBRE}
+last.?name|surname|family.?name|eftirnafn	${APELLIDOS}
+^\s*\*?\s*(full\s*)?name\s*\*?\s*$|full.?name|fullt nafn|^\s*nafn\b|your name	${NOMBRE_COMPLETO}
+
+# --- Permiso de trabajo ---
+(require|need|will you).*(sponsor|visa)|sponsorship|visa support	No
+(authori[sz]ed|eligible|right|permit(ted)?|allowed) to work|work permit|legally (able|entitled)|atvinnuleyfi	Yes
+eu.?(\/|or )?eea citizen|eu citizen|citizen of the (eu|eea)	Yes
+export control|\bitar\b|\bear\b	No
+(worked|employed) (for|at|with) (us|this company)|previously (worked|applied)|former .{0,40}employee|(ever been )?employed by	No
+u\.?s\.? citizen|lawful permanent resident|green card|asylee|u\.?s\.? person	No
+government (official|employee)|public official	No
+relatives?|family member.*(work|employ)|know (anyone|someone) (at|who works)	No
+
+# --- Contacto ---
+confirm.*e-?mail|e-?mail.*(again|confirm)	${EMAIL}
+e-?mail|netfang|tölvupóst	${EMAIL}
+country code|phone.*prefix|landsnúmer	${TELEFONO_PREFIJO}
+phone|mobile|telephone|sími|símanúmer|farsím	${TELEFONO}
+linkedin	${LINKEDIN}
+github	${GITHUB}
+website|portfolio|personal (site|page|url)|heimasíð|vefsíð|url	${WEB}
+
+# --- Trabajo actual ---
+current(ly)? (company|employer)|núverandi vinnustað	${EMPRESA_ACTUAL}
+current (job )?(title|position|role)|job title|starfsheiti	${CARGO_ACTUAL}
+
+# --- Identidad y dirección ---
+current location|(currently )?(located|based)|where (do you|are you).*(live|located|based)|^\s*location\b	${CIUDAD}, ${PAIS}
+kennitala|\bssn\b|social security|national id|personal id	${KENNITALA_TXT}||
+(postal|zip|post)\s*code|póstnúmer|postnr	${CP}
+(state|province|region|county)\b	${PROVINCIA}
+\bcity\b|town|bær\b|sveitarfélag|staður	${CIUDAD}
+nationality|citizenship|ríkisfang	${NACIONALIDAD}
+country|\bland\b	${PAIS}|${PAIS_IS}
+(legal |home |street )?address|heimilisfang	${DIRECCION}
+
+# --- Área de interés (candidaturas generales) ---
+where within the company|area of interest|interested in working|which (team|department|area)|starfssvið|áhugasvið	IT operations and systems administration; also open to software development
+
+# --- Condiciones ---
+salary|compensation|pay expectation|launav|launakröf|laun\b	${SALARIO_TXT}||${SALARIO_NUM}
+(start|available|availability|join).*(date|when)|earliest.*start|when can you (start|join)|notice period|hvenær getur	@fecha
+how many years|years of (relevant |professional |work )?experience|ára reynsl	${ANOS_EXPERIENCIA}
+
+# --- Antecedentes, carné, disponibilidad ---
+(ever been )?convicted|criminal (conviction|offen[cs]e)	No
+criminal|sakavottorð|clean record|background check	Yes
+driv(er|ing).{0,10}licen[cs]e|ökuréttind|bílpróf	Yes
+relocat|move to|willing to (live|work) in	Yes
+(shift|on.?call|24\/7|night|weekend) (work|rota|rotation|shifts)|vaktavinn	Yes
+travel	Yes
+on.?site|in the office|hybrid|presencial	Yes
+18 years|over (the age of )?18|age of 18|legal age	Yes
+
+# --- Idiomas ---
+icelandic|íslensk	No
+english|ensk	Yes|Fluent|Advanced|C1|3 - Advanced|Professional
+
+# --- Cómo nos conociste ---
+hear about|how did you (find|learn|discover)|^\s*(referral )?source\s*\*?\s*$|hvar sást|heyrðir	${COMO_NOS_CONOCISTE}|Other|Job board|Alfreð|Online
+
+# --- Diversidad (voluntario) ---
+gender|\bkyn\b|sex\b	@opcion:I don't wish|Prefer not|Decline|Do not wish|Undefined|Óskilgreint
+race|ethnic|hispanic|latino	@opcion:I don't wish|Prefer not|Decline|Do not wish
+veteran	@opcion:I am not|I don't wish|Prefer not|Decline
+disabilit	@opcion:I don't wish|Prefer not|Decline|No, I don
+
+# --- Consentimientos ---
+(consent|agree|accept|acknowledge|privacy|terms|gdpr|personuvernd|persónuvernd|samþykk|skilmál|data processing|retain my|future (opportunities|positions|openings)|talent (pool|network))	@marcar
+arbitration	@marcar
+follow (the )?company|fylgja	@saltar

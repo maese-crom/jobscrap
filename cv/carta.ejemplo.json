@@ -1,0 +1,155 @@
+{
+  "_leeme": "EJEMPLO con datos inventados (John Doe). Cópialo a cv/carta.json y escribe tus párrafos (carta.json no se sube a git). Banco de párrafos de la carta, en inglés. Variables: {{empresa}} {{puesto}} {{ciudad}} {{area}} {{tecnologias}}. «si» es una regex que se busca en el anuncio (título + texto). En «puntos» se eligen los mejores según las etiquetas de la oferta, como mucho uno por «grupo». Si la oferta da pocas etiquetas, se rellena con los de mayor «prioridad».",
+  "saludo": "Dear {{empresa}} team,",
+  "intro": {
+    "puesto": "I'm applying for the {{puesto}} position. I'm an EU citizen moving to Iceland in February 2027, I need no work permit or sponsorship, and I can start on 1 March 2027.",
+    "general": "I'd like to submit a general application for {{area}}. I'm an EU citizen moving to Iceland in February 2027, I need no work permit or sponsorship, and I can start on 1 March 2027.",
+    "remoto": "I'm applying for the {{puesto}} position. I'm an EU citizen currently in Portugal and moving to Iceland in February 2027, I work comfortably in European time zones, and I can start on 1 March 2027."
+  },
+  "general_si": "general application|open application|almenn umsókn|talent (pool|network)|spontaneous",
+  "remoto_si": "^(?!.*(iceland|ísland|reykjav|kópavog|hafnarfj|akureyri|keflav|garðab|blönd)).*(remote|home based|anywhere|worldwide)",
+  "area": {
+    "sistemas": "IT operations, systems, networking or data center roles",
+    "fullstack": "a software development role"
+  },
+  "extras_intro": [
+    {"si": "\\b(shift|vakta|24/7|on-?call|rotation)", "texto": "I'm open to shift work and on-call rotations."},
+    {"si": "driv(er|ing).{0,12}licen[cs]e|ökuréttind|bílpróf", "texto": "I have a driving licence."},
+    {"si_ciudad": true, "texto": "I'm happy to live in {{ciudad}}."}
+  ],
+  "ciudades": [
+    {"re": "akureyri", "nombre": "Akureyri"},
+    {"re": "blönduós|blonduos", "nombre": "Blönduós"},
+    {"re": "keflav[ií]k|reykjanes", "nombre": "Keflavík"},
+    {"re": "selfoss", "nombre": "Selfoss"},
+    {"re": "ísafj|isafj", "nombre": "Ísafjörður"},
+    {"re": "egilsstað", "nombre": "Egilsstaðir"},
+    {"re": "sauðárkr", "nombre": "Sauðárkrókur"}
+  ],
+  "transicion": "What I would bring to the role:",
+  "puntos": [
+    {
+      "grupo": "hw",
+      "tags": ["hw", "dc", "support", "sys"],
+      "html": "<strong>Hands-on hardware.</strong> A vocational diploma in IT Systems &amp; Networks and a year of first-line support at Initech: imaging and configuring laptops, hardware repairs and network incidents on site."
+    },
+    {
+      "grupo": "escuela",
+      "tags": ["net", "sys", "dc", "devops"],
+      "html": "<strong>Linux, networking and scripting.</strong> I use Linux every day and automate with Bash, Python and Ansible. In my spare time I run a three-node Proxmox cluster and built a BGP EVPN-VXLAN lab with a spine-leaf fabric, the kind of network used in data centers."
+    },
+    {
+      "grupo": "escuela",
+      "tags": ["backend", "sys", "devops"],
+      "html": "<strong>Solid foundations.</strong> In a project-based software engineering programme, where every project is peer-reviewed, I wrote C and C++ (including a chat server) and deployed containerised services with Docker behind Nginx.",
+      "prioridad": 1
+    },
+    {
+      "grupo": "trabajo",
+      "tags": ["devops", "sys", "cloud", "support", "db"],
+      "html": "<strong>Running production.</strong> Since 2024 I have run the infrastructure of Example Software Ltd.: 30 Linux servers, backups, monitoring, incidents, deployments and the office network.",
+      "prioridad": 2
+    },
+    {
+      "grupo": "trabajo",
+      "tags": ["frontend", "backend", "db", "mobile"],
+      "html": "<strong>Products end to end.</strong> At Acme Digital and Example Software I built React frontends, Node.js APIs and PostgreSQL schemas, and I own the deployment pipeline of a customer portal used every day."
+    },
+    {
+      "grupo": "trabajo",
+      "tags": ["backend", "db", "support"],
+      "html": "<strong>Backend and databases in production.</strong> I look after a PostgreSQL database and the TypeScript services around it: REST APIs, background jobs, monitoring and incident handling.",
+      "prioridad": 3
+    },
+    {
+      "grupo": "qa",
+      "tags": ["qa", "support"],
+      "html": "<strong>A developer's view of testing.</strong> I read code, write SQL and know how software is built and released, so I can write clear, reproducible bug reports and verify fixes properly."
+    },
+    {
+      "grupo": "sec",
+      "tags": ["sec"],
+      "html": "<strong>Security in practice.</strong> I handle access reviews, secrets management, TLS certificates, firewall rules and GDPR requests in the systems I run."
+    },
+    {
+      "grupo": "doc",
+      "tags": ["qa", "sec", "dc", "support"],
+      "html": "<strong>Careful, documented work.</strong> I write runbooks for incidents and on-call, and I document fixes so others can rely on them."
+    },
+    {
+      "grupo": "ia",
+      "tags": ["ai"],
+      "html": "<strong>AI in daily work.</strong> I use AI coding assistants every day, and I care as much about reviewing and testing what they produce as about the speed they give me.",
+      "prioridad": 2
+    },
+    {
+      "grupo": "clientes",
+      "tags": ["support", "hw"],
+      "html": "<strong>People first.</strong> A year on a support desk taught me to explain technical problems plainly and to keep users informed until their issue is solved."
+    }
+  ],
+  "ejemplos": [
+    {
+      "tags": ["sys", "devops", "dc", "cloud", "db"],
+      "html": "One example of how I work: our nightly backups were silently skipping two servers after a disk was replaced. I added a restore test to the monitoring, found the gap within a day and fixed the job, and a monthly restore drill is now part of our routine."
+    },
+    {
+      "tags": ["db", "backend"],
+      "html": "One example of how I work: when the customer portal slowed down every Monday, I traced it with the PostgreSQL query statistics to a weekly report that scanned a whole table, and fixed it with an index and a batched job."
+    },
+    {
+      "tags": ["qa", "support", "sec"],
+      "html": "One example of how I work: a user reported that a password reset email never arrived. Instead of fixing only that case, I traced it to a DNS record changed during a migration, checked every mail-related record in our domains and added the check to our release list."
+    }
+  ],
+  "huecos": [
+    {
+      "si": "data ?cent(er|re)|datacenter|gagnaver",
+      "html": "I haven't worked in a data center yet. What I can offer is careful, documented work: following procedures, writing down what I find, and fixing the cause rather than the symptom."
+    },
+    {
+      "si": "iso ?27001|internal audit|\\bgrc\\b",
+      "html": "I haven't run formal audits or worked under ISO 27001 yet, but working under GDPR has already made documentation and evidence part of how I work, and I'd be glad to learn your framework."
+    },
+    {
+      "si": "\\b([4-9]|1[0-9])\\s*\\+?\\s*(years|yrs)",
+      "html": "Your posting asks for more years of experience than I have, so I want to be clear: I have about three years in professional roles. In that time I have run production systems on my own, which has taught me to work independently and to own problems until they are solved."
+    },
+    {
+      "si": "\\b(bachelor|master'?s|b\\.?sc|m\\.?sc|university degree|degree in|computer science degree)\\b|háskólapróf|háskólagráð|háskólamennt",
+      "html": "I want to be upfront: I don't hold a university degree. My background is a vocational diploma in IT Systems &amp; Networks, a project-based software engineering programme and real production work."
+    }
+  ],
+  "tecnologias": {
+    "_leeme": "Tecnologías que pide el anuncio y no están en tu CV: se nombran en una frase honesta.",
+    "lista": [
+      {"re": "\\bjava\\b(?!script)", "nombre": "Java"},
+      {"re": "c#|\\.net\\b|dotnet", "nombre": "C#/.NET"},
+      {"re": "kubernetes|\\bk8s\\b", "nombre": "Kubernetes"},
+      {"re": "\\bazure\\b", "nombre": "Azure"},
+      {"re": "\\baws\\b|amazon web services", "nombre": "AWS"},
+      {"re": "\\bgcp\\b|google cloud", "nombre": "Google Cloud"},
+      {"re": "\\bvue(\\.js)?\\b", "nombre": "Vue"},
+      {"re": "\\bangular\\b", "nombre": "Angular"},
+      {"re": "\\bswift\\b|swiftui", "nombre": "Swift"},
+      {"re": "\\bkotlin\\b", "nombre": "Kotlin"},
+      {"re": "\\bgo(lang)?\\b(?= |,|/|\\))", "nombre": "Go"},
+      {"re": "\\brust\\b", "nombre": "Rust"},
+      {"re": "\\bruby\\b|rails", "nombre": "Ruby"},
+      {"re": "\\bjira\\b|confluence", "nombre": "Jira and Confluence"},
+      {"re": "terraform", "nombre": "Terraform"},
+      {"re": "\\bsiem\\b|sentinel|splunk", "nombre": "a SIEM"},
+      {"re": "intune|\\bentra\\b", "nombre": "Intune and Entra ID"},
+      {"re": "vmware|vsphere", "nombre": "VMware"},
+      {"re": "\\bsap\\b", "nombre": "SAP"}
+    ],
+    "frase": "I haven't worked with {{tecnologias}} professionally yet, but moving between languages and tools is part of my job, and I'd enjoy learning your stack."
+  },
+  "idiomas": {
+    "normal": "I speak English at C1 level and Portuguese natively, and I plan to learn Icelandic.",
+    "islandes": "I speak English at C1 level and Portuguese natively, and I've already started learning Icelandic with Icelandic Online.",
+    "islandes_si": "icelandic|íslensk"
+  },
+  "cierre": "Thank you for considering my application. I'd be glad to talk at any time.",
+  "despedida": "Kind regards,"
+}

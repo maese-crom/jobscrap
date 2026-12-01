@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# Instala y comprueba todo lo que necesita jobscrap en un PC nuevo (macOS con Homebrew o Linux con apt).
+# Uso: make instalar   (o bin/instalar [--sin-instalar] para solo comprobar)
+set -uo pipefail
+
+RAIZ=$(cd "$(dirname "$(perl -MCwd -e 'print Cwd::abs_path(shift)' "${BASH_SOURCE[0]}")")/.." && pwd)
+cd "$RAIZ" || exit 1
+SO=$(uname)
+SOLO_COMPROBAR=0
+FALLOS=0
+[ "${1:-}" = "--sin-instalar" ] && SOLO_COMPROBAR=1
+
+V=$'\033[32m' R=$'\033[31m' A=$'\033[33m' N=$'\033[1m' Z=$'\033[0m'
+ok()    { printf '  %s✓%s %s\n' "$V" "$Z" "$*"; }
+mal()   { printf '  %s✗%s %s\n' "$R" "$Z" "$*"; FALLOS=$((FALLOS + 1)); }
+aviso() { printf '  %s⚠%s %s\n' "$A" "$Z" "$*"; }
+titulo(){ printf '\n%s%s%s\n' "$N" "$*" "$Z"; }
+
+# version_ok ACTUAL MINIMA → 0 si ACTUAL ≥ MINIMA
+version_ok() { [ "$(printf '%s\n%s\n' "$2" "$1" | sort -t. -k1,1n -k2,2n -k3,3n | head -1)" = "$2" ]; }
+
+# --- 1) Paquetes del sistema ------------------------------------------------------------------
+instalar_sistema() {
+  titulo "1. Paquetes del sistema"
+  if [ $SOLO_COMPROBAR = 1 ]; then echo "  (solo compruebo, no instalo)"; return; fi
+  if [ "$SO" = Darwin ]; then
+    if ! command -v brew >/dev/null 2>&1; then
+      mal "Falta Homebrew. Instálalo desde https://brew.sh y vuelve a ejecutar make instalar"
+      return
+    fi
+    brew bundle --file "$RAIZ/Brewfile" || mal "brew bundle falló"
+  elif command -v apt-get >/dev/null 2>&1; then
+    echo "  Instalo con apt (pedirá tu contraseña de sudo):"
+    sudo apt-get update -qq &&
+      sudo apt-get install -y curl jq sqlite3 perl libhtml-parser-perl libjson-pp-perl poppler-utils ||
+      mal "apt-get falló"
+    if ! command -v node >/dev/null 2>&1 || ! version_ok "$(node -v | tr -d v)" 20.0.0; then
+      aviso "Node ≥ 20 no está instalado. En Debian/Ubuntu: https://github.com/nodesource/distributions"
+    fi
+  else
+    aviso "Sistema sin brew ni apt: instala a mano curl, jq ≥ 1.7, sqlite3 ≥ 3.38, perl (HTML::Entities), poppler y Node ≥ 20"
+  fi
+}
+
+# --- 2) Comprobación de versiones -------------------------------------------------------------
+comprobar() {
+  titulo "3. Comprobación de versiones"
+  local v
+  command -v curl >/dev/null && ok "curl" || mal "curl"
+
+  if command -v jq >/dev/null; then
+    v=$(jq --version | sed 's/^jq-//')
+    version_ok "$v" 1.7 && ok "jq $v" || mal "jq $v (hace falta ≥ 1.7)"
+  else mal "jq"; fi
+
+  if command -v sqlite3 >/dev/null; then
+    v=$(sqlite3 --version | awk '{print $1}')
+    version_ok "$v" 3.38.0 && ok "sqlite3 $v" || mal "sqlite3 $v (hace falta ≥ 3.38 por el operador ->> y -json)"
+  else mal "sqlite3"; fi
+
+  if command -v perl >/dev/null; then
+    perl -MHTML::Entities -MJSON::PP -MEncode -MCwd -e1 2>/dev/null && ok "perl con HTML::Entities y JSON::PP" ||
+      mal "perl: faltan módulos (macOS: viene con el sistema; Linux: libhtml-parser-perl; o «cpan HTML::Entities»)"
+  else mal "perl"; fi
+
+  command -v pdfunite >/dev/null && command -v pdfinfo >/dev/null && ok "poppler (pdfunite, pdfinfo)" ||
+    mal "poppler (macOS: brew install poppler; Linux: poppler-utils)"
+
+  if command -v node >/dev/null; then
+    v=$(node -v | tr -d v)
+    version_ok "$v" 20.0.0 && ok "node $v" || mal "node $v (hace falta ≥ 20)"
+  else mal "node"; fi
+  command -v npm >/dev/null && ok "npm $(npm -v)" || mal "npm"
+
+  # bash: vale el 3.2 de macOS, pero lo digo
+  ok "bash $BASH_VERSION"
+}
+
+# --- 3) Dependencias de Node y navegador de Playwright ----------------------------------------
+instalar_node() {
+  titulo "2. Playwright (versión fijada en package-lock.json) y su Chromium"
+  command -v npm >/dev/null || { mal "Sin npm no puedo instalar Playwright"; return; }
+  if [ $SOLO_COMPROBAR = 0 ]; then
+    if [ -f package-lock.json ]; then npm ci --no-audit --no-fund || mal "npm ci falló"
+    else npm install --no-audit --no-fund || mal "npm install falló"; fi
+    if [ "$SO" = Linux ]; then npx playwright install --with-deps chromium || mal "playwright install falló"
+    else npx playwright install chromium || mal "playwright install falló"; fi
+  fi
+  [ -d node_modules/playwright ] && ok "playwright $(node -p 'require("playwright/package.json").version')" || mal "playwright sin instalar"
+  if node -e 'const {chromium}=require("playwright"); require("fs").accessSync(chromium.executablePath())' 2>/dev/null; then
+    ok "Chromium de Playwright"
+  else
+    mal "Falta el Chromium de Playwright (npx playwright install chromium)"
+  fi
+}
+
+# --- 4) Carpetas, base de datos y datos que no van en el repositorio --------------------------
+preparar() {
+  titulo "4. Carpetas y datos locales"
+  mkdir -p data/cache salida
+  ok "data/ y salida/ (no se suben a git: tienen tus ofertas, sesiones y PDFs)"
+  # shellcheck source=/dev/null
+  source config/ajustes.env
+  if [ -d "$CV_DIR" ]; then ok "Carpeta de CV: $CV_DIR"
+  else aviso "No existe $CV_DIR: sin ella no se marcan las ofertas «conocidas» de ofertas.md (lo demás funciona)"; fi
+  local f
+  for f in config/perfil.env cv/cv.json cv/carta.json; do
+    if [ -f "$f" ]; then ok "Tus datos: $f"
+    else aviso "Falta $f: se usará el de ejemplo (John Doe). Copia «${f%.*}.ejemplo.${f##*.}» a «$f» y pon los tuyos"; fi
+  done
+  if [ ! -d data/navegador ]; then
+    aviso "Aún no hay sesiones de LinkedIn ni Alfreð en este PC: ejecuta «make login»"
+  fi
+}
+
+instalar_sistema
+instalar_node
+comprobar
+preparar
+
+titulo "5. Prueba rápida (sin red)"
+if [ "$FALLOS" = 0 ]; then
+  bash "$RAIZ/bin/comprobar" && ok "Todo listo. Empieza con: bin/js scrap" || mal "La prueba rápida falló"
+else
+  mal "$FALLOS problema(s) arriba: corrígelos y vuelve a ejecutar make instalar"
+  exit 1
+fi

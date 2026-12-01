@@ -1,0 +1,33 @@
+# Reglas que suben o bajan la puntuación y dejan un aviso.
+# Formato: regex TAB campo TAB puntos TAB aviso
+# Campos: titulo, texto (título + descripción), ubicacion, idioma (pistas de idioma de la fuente).
+# Gana TODA regla que encaje (no solo la primera).
+
+# --- Nivel ---
+\b(senior|sr\.?|lead|staff|principal|head of|director|vp|chief|architect)\b|yfirma[ðd]ur|sviðsstjóri|framkvæmdastjóri|forstöðuma|deildarstjóri|teymisstjóri	titulo	-45	senior o de dirección
+\bmanager\b	titulo	-35	puesto de manager
+\b(junior|jr\.?|entry.level|graduate|trainee|intern(ship)?|associate)\b|nemi\b	titulo	15	junior / de entrada
+\b([4-9]|1[0-9])\s*\+?\s*(years|yrs|ára)	texto	-15	pide 4+ años
+\b(bachelor|master'?s|b\.?sc|m\.?sc|university degree|degree in|computer science degree)\b|háskólapróf|háskólagráð|háskólamennt	texto	-3	pide titulación (la carta lo reconoce)
+
+# --- Islandés ---
+íslensk:Nauðsyn|Íslenska:Nauðsyn	idioma	-30	Alfreð marca el islandés como obligatorio (comprueba el texto)
+alfred:sin-islandes	idioma	5	Alfreð: no exige islandés
+anuncio:is	idioma	-20	anuncio en islandés
+íslenskukunnátt|góð(a|ri)? íslensk|mjög góð íslensk|(fluent|good|excellent|strong|native|professional)\s+(command of\s+|knowledge of\s+)?(spoken and written\s+)?icelandic|icelandic (language )?(is )?(required|essential|a must|mandatory)	texto	-30	el texto pide islandés
+icelandic (is )?(not required|not necessary|a plus|an advantage|nice to have|beneficial|preferred)|no icelandic|without icelandic|íslenska er kostur	texto	10	islandés no obligatorio
+
+# --- Ubicación ---
+iceland|ísland|reykjav|kópavog|kopavog|hafnarfj|akureyri|keflav|garðab|gardab|blönd|blond|mosfellsb|selfoss	ubicacion	10	en Islandia
+^(?!.*(iceland|ísland|reykjav|emea|europe|worldwide|global|anywhere)).*(remote|home based).{0,40}\b(us|usa|united states|canada|north america|americas?|amer|apac|asia|latam|india|brazil)\b	ubicacion	-50	remoto fuera de Europa
+^(?!.*(iceland|ísland|reykjav|kópavog|hafnarfj|akureyri|keflav|garðab|gardab|blönd|blond)).*(hybrid|office based|on-?site)	ubicacion	-25	híbrido o presencial fuera de Islandia
+^(?!.*(iceland|ísland|reykjav|kópavog|hafnarfj|akureyri|keflav|garðab|gardab|blönd|blond)).*(remote|home based|anywhere|worldwide|distributed)	ubicacion	0	remoto: comprueba si contratan en Islandia (EOR)
+\b(warsaw|london|berlin|amsterdam|dublin|stockholm|copenhagen|oslo|helsinki|paris|madrid|barcelona|lisbon|porto|prague|budapest|zagreb|krak[oó]w|tallinn|riga|vilnius|munich|zurich|new york|san francisco|toronto|singapore|bangalore|sydney)\b	titulo	-30	el título indica otra ciudad
+\b(akureyri|blönduós|blonduos|keflav[ií]k|reykjanes|selfoss|ísafj|egilsstað|sauðárkr)	ubicacion	0	fuera de Reikiavik
+\b(akureyri|blönduós|blonduos|keflav[ií]k|reykjanes|selfoss|ísafj|egilsstað|sauðárkr)	texto	0	puede ser fuera de Reikiavik
+
+# --- Otros avisos útiles ---
+kennitala	texto	0	menciona la kennitala
+driv(er|ing).{0,12}licen[cs]e|ökuréttind|bílpróf	texto	0	pide carné de conducir
+\b(shift|vakta|24/7|on-?call)	texto	0	turnos o guardias
+(use of ai|generated content|own words).{0,80}(disqualif|not allowed|prohibit)	texto	-10	prohíbe usar IA en la candidatura

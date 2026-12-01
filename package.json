@@ -1,0 +1,16 @@
+{
+  "name": "jobscrap",
+  "private": true,
+  "type": "module",
+  "description": "Búsqueda y candidaturas de empleo en Islandia sin IA: scraping, CV a medida y formularios",
+  "scripts": {
+    "comprobar": "bin/comprobar",
+    "instalar": "bin/instalar"
+  },
+  "dependencies": {
+    "playwright": "1.65.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

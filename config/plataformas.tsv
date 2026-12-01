@@ -1,0 +1,27 @@
+# Detección de la plataforma (ATS) a partir de la URL del anuncio o del formulario.
+# Formato: regex (sin distinguir mayúsculas) TAB plataforma. Gana la primera que encaje.
+# Si ninguna encaja, «js ats» descarga la página y busca huellas de los ATS conocidos.
+
+# Islandeses
+\.umsokn\.is/	umsokn
+(jobs\.50skills\.com|50skills\.app)/	50skills
+alfred\.is/(starf|application)/	alfred
+recruitcrm\.io/	recruitcrm
+# Internacionales
+linkedin\.com/jobs/	linkedin
+(job-boards|boards)(\.eu)?\.greenhouse\.io/|greenhouse\.io/embed/	greenhouse
+jobs\.ashbyhq\.com/	ashby
+jobs\.lever\.co/	lever
+\.bamboohr\.com/	bamboohr
+\.myworkdayjobs\.com/|myworkdaysite\.com/	workday
+\.teamtailor\.com/|^https?://atvinna\.[a-z0-9-]+\.is/jobs/	teamtailor
+\.careers\.hibob\.com/	hibob
+ats\.rippling\.com/	rippling
+comeet\.com/jobs/	comeet
+\.recruitee\.com/	recruitee
+apply\.workable\.com/	workable
+\.jobs\.personio\.(de|com)/	personio
+\.factorial(hr)?\.com/	factorial
+(app|jobs)\.dover\.com/	dover
+smartrecruiters\.com/	smartrecruiters
+^mailto:	email

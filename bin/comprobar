@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Prueba rápida y sin red: sintaxis de todos los scripts, reglas y una generación completa de CV y carta
+# con una oferta inventada, en una base de datos y una carpeta temporales. Se prueba con los datos de
+# ejemplo (John Doe) y, si existen, también con los tuyos (config/perfil.env, cv/cv.json, cv/carta.json).
+set -uo pipefail
+RAIZ=$(cd "$(dirname "$(perl -MCwd -e 'print Cwd::abs_path(shift)' "${BASH_SOURCE[0]}")")/.." && pwd)
+cd "$RAIZ" || exit 1
+fallos=0
+mal() { printf '  ✗ %s\n' "$*"; fallos=$((fallos + 1)); }
+
+for f in bin/js bin/instalar bin/comprobar lib/*.sh; do bash -n "$f" || mal "sintaxis: $f"; done
+for f in node/*.mjs node/lib/*.mjs; do node --check "$f" 2>/dev/null || mal "sintaxis: $f"; done
+for f in cv/*.json; do jq empty "$f" 2>/dev/null || mal "JSON roto: $f"; done
+# Los perfiles deben tener todas las variables que usan las respuestas de los formularios
+usadas=$(grep -o '\${[A-Z_]*}' config/respuestas.tsv | tr -d '${}' | grep -v '^VARIABLES$' | sort -u)
+for f in config/perfil.ejemplo.env config/perfil.env; do
+  [ -f "$f" ] || continue
+  for v in $usadas; do grep -q "^$v=" "$f" || mal "falta $v en $f (lo usa config/respuestas.tsv)"; done
+done
+# Todas las regex de los TSV deben compilar en jq (Oniguruma)
+for f in config/palabras.tsv config/filtros.tsv config/plataformas.tsv config/respuestas.tsv; do
+  malas=$(grep -vE '^[[:space:]]*(#|$)' "$f" | cut -f1 | while IFS= read -r re; do
+    jq -n --arg re "$re" '"x" | test($re; "i")' >/dev/null 2>&1 || echo "$re"
+  done)
+  [ -z "$malas" ] || mal "regex inválidas en $f: $malas"
+done
+# Las de respuestas.tsv también tienen que valer en JavaScript (las usa el rellenador)
+node -e 'const fs=require("fs"); for (const l of fs.readFileSync("config/respuestas.tsv","utf8").split("\n")) { if (!l.trim()||l.startsWith("#")) continue; try { new RegExp(l.split("\t")[0], "i") } catch (e) { console.log(l.split("\t")[0]); process.exitCode=1 } }' \
+  || mal "regex de respuestas.tsv inválidas en JavaScript"
+
+# prueba_cv NOMBRE → genera CV y carta de una oferta inventada con los datos activos (JS_EJEMPLO)
+prueba_cv() {
+  local tmp d f
+  tmp=$(mktemp -d)
+  export JS_DB="$tmp/prueba.db" JS_SALIDA="$tmp/salida"
+  bin/js estado >/dev/null 2>&1 || mal "no arranca bin/js"
+  sqlite3 "$JS_DB" "INSERT INTO ofertas(id,fuente,empresa,titulo,ubicacion,url,url_aplicar,plataforma,descripcion,estado)
+    VALUES('prueba:1','manual','Ejemplo ehf.','Junior Systems Administrator','Reykjavík, Iceland',
+    'https://example.com/1','https://example.com/1','web',
+    'We run Linux servers, networks and a small data center. Bash scripting, monitoring and on-call. Bachelor degree preferred.','nueva')"
+  if bin/js cv prueba:1 >"$tmp/log" 2>&1; then
+    d=$(ls -d "$JS_SALIDA"/*/ | head -1)
+    for f in "$d"/*-CV.pdf "$d"/*-Cover-Letter.pdf "$d"/*-CV-and-Cover-Letter.pdf; do
+      [ -s "$f" ] || mal "$1: no se generó $(basename "$f")"
+    done
+    [ "$(pdfinfo "$d"/*-CV.pdf | awk '/^Pages:/{print $2}')" = 1 ] || mal "$1: el CV de prueba no ocupa 1 página"
+    [ "$(pdfinfo "$(ls "$d"/*-Cover-Letter.pdf | grep -v -- -CV-and-)" | awk '/^Pages:/{print $2}')" = 1 ] || mal "$1: la carta de prueba no ocupa 1 página"
+    grep -q 'sistemas' "$d/meta.json" || mal "$1: la oferta de sistemas no eligió el CV de sistemas"
+  else
+    mal "$1: js cv falló:"; sed 's/^/      /' "$tmp/log"
+  fi
+  rm -rf "$tmp"
+}
+
+JS_EJEMPLO=1 prueba_cv "datos de ejemplo"
+if [ -f config/perfil.env ] && [ -f cv/cv.json ] && [ -f cv/carta.json ]; then
+  JS_EJEMPLO=0 prueba_cv "tus datos"
+fi
+
+if [ $fallos = 0 ]; then echo "  ✓ comprobación sin errores"; else echo "  $fallos error(es)"; exit 1; fi
