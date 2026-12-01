@@ -72,7 +72,7 @@ a_slug() {
 }
 
 # sql_txt 'texto' → 'texto' con comillas simples escapadas, listo para meter en SQL.
-sql_txt() { printf "'%s'" "${1//\'/\'\'}"; }
+sql_txt() { local q="'"; printf "'%s'" "${1//$q/$q$q}"; }
 
 # --- Navegador para PDF ---
 navegador_pdf() {
