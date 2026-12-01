@@ -187,3 +187,7 @@ salida/           CV, cartas y capturas generadas (no va a git)
 - **LinkedIn** prohíbe automatizar en sus condiciones de uso. El script va despacio y tiene un tope diario, pero el riesgo para la cuenta es tuyo.
 - Las preguntas abiertas («why us?») reciben el texto de la carta. Si quieres algo mejor, escríbelo antes de enviar.
 - Las fuentes dependen de APIs y páginas de terceros que pueden cambiar sin aviso.
+
+## Licencia
+
+[MIT](LICENSE).

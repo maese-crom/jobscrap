@@ -1,6 +1,7 @@
 {
   "name": "jobscrap",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Búsqueda y candidaturas de empleo en Islandia sin IA: scraping, CV a medida y formularios",
   "scripts": {
